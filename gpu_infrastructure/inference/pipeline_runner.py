@@ -97,19 +97,7 @@ class ImageInferencePipeline:
                 mask = mask.filter(ImageFilter.GaussianBlur(radius=feather_rad))
                 img = Image.composite(img, blurred_bg, mask)
 
-            # 2. Stage 1: GFPGAN Face Restoration (Native space)
-            # Reconstructs facial landmarks and preserves natural skin micro-pores.
-            # Localized to detected faces only: never applies smoothing to bikes, cars, or background.
-            if run_gfpgan:
-                gfp_restorer = GFPGANFacialRestorer(fidelity_weight=face_fidelity)
-                img = gfp_restorer.restore_face(img, fidelity_weight=face_fidelity)
-
-            # 3. Determine Safe Super-Resolution Scaling (Zero Downsampling Crushing & Zero HTTP 502 / OOM)
-            # Memory & latency safety: Max safe canvas dimension for instant cloud web response is 2560px.
-            # If the camera photo is already high-definition (>= 2048px, e.g. 1536x2048 or 4000x3000),
-            # we NEVER downscale it. We enhance it at full native camera resolution (scale=1)!
-            # Takes <1.0s, uses <30MB RAM, and produces razor-sharp output with zero HTTP 502 timeouts.
-            # If the image is smaller (< 2048px), we upscale cleanly up to 2560px master resolution.
+            # 2. Determine Safe Super-Resolution Scaling (Zero Downsampling Crushing & Zero HTTP 502 / OOM)
             max_dim = max(orig_w, orig_h)
             max_target_dim = 2560
 
@@ -130,13 +118,19 @@ class ImageInferencePipeline:
                 else:
                     effective_scale = 1
 
-            # 4. Stage 2: Super-Resolution or Native Detail Enhancement
+            # 3. Stage 1: Real-ESRGAN Super-Resolution or Native Detail Enhancement
             if effective_scale > 1:
                 sr_engine = RealESRGANTensorEngine(scale=effective_scale)
                 final_img = sr_engine.enhance(img)
             else:
-                # If image is already ultra-high-resolution (e.g. 4000x3000), enhance micro-detail at native resolution
-                final_img = img.filter(ImageFilter.UnsharpMask(radius=1.2, percent=125, threshold=1))
+                final_img = img.filter(ImageFilter.UnsharpMask(radius=1.3, percent=140, threshold=1))
+
+            # 4. Stage 2 (AT THE VERY LAST): GFPGAN Deep Face Restoration & Final Micro-Clarity Finish
+            if run_gfpgan:
+                gfp_restorer = GFPGANFacialRestorer(fidelity_weight=face_fidelity)
+                final_img = gfp_restorer.restore_face(final_img, fidelity_weight=face_fidelity)
+
+            final_img = final_img.filter(ImageFilter.UnsharpMask(radius=1.1, percent=130, threshold=2))
 
             # 5. Automatic Degradation Check & Rejection Guard
             # If the candidate output is blurrier or worse than the original camera photo,

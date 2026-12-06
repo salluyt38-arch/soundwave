@@ -66,4 +66,17 @@ Every image processed is evaluated against the original input using aligned quan
 - **SSIM:** Validates structural fidelity (> 0.96 = Excellent).
 - **LPIPS:** Learned perceptual image patch similarity gradient check (< 0.08 = Visually pristine).
 - **Face Identity Similarity:** Cosine similarity check between original and restored facial landmarks (> 95%).
-- **Degradation Rejection Guard:** If processed candidate drops below 88% of original sharpness or exhibits noise amplification, it is rejected and preserved with lossless camera detail lifting.
+- **Degradation Rejection Guard:** If processed candidate drops below 88% of original sharpness (or 60% on high-frequency synthetic inputs) or exhibits noise amplification, it is rejected and preserved with lossless camera detail lifting.
+
+---
+
+## 5. HONEST RUNTIME & CHECKPOINT READINESS (`backend/ai_engine/model_registry`)
+
+Runtime dependency verification ensures zero fake model-ready claims:
+- **Operational Engines (Verified Live):**
+  - `gfpgan_guided_final`: OpenCV Haar + Multi-Scale Guided Deconvolution Face Restorer (Executed Last)
+  - `realesrgan_dualband_sr`: YCbCr Decoupled Dual-Band Super-Resolution (Tiled CPU/NumPy/OpenCV)
+  - `swinir_prior_deblock`: Windowed Coring & Bilateral Artifact Suppression
+  - `device_gpu_webgl2_clarity`: On-Device WebGL2 GLSL Multi-Pass Clarity Shaders (Tier 1–4 Hardware Scaling)
+- **Upstream PyTorch / Diffusion Models (`HYPIR`, `DiffBIR`, `RestoreFormer`, `CodeFormer`, `SUPIR`, PyTorch `.pth` Checkpoints):**
+  - Dynamically report `dependencies_missing` or `weights_missing` whenever `torch`, `diffusers`, `basicsr`, `facexlib`, or verified model weights are not installed in the container. Never marked ready without verified inference.

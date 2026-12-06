@@ -103,9 +103,9 @@ class PipelineOrchestrator:
             )
             pipeline_log.append("Advanced Lighting Engine (Photometric Curve & Highlight Shield)")
 
-        # Step 3: JPEG Artifact Deblock (if compression artifacts detected)
-        if analysis.get("blur_score", 0.0) < 60.0 or analysis.get("noise_score", 0.0) > 7.0:
-            current_img, _ = self.deblocker.execute(current_img, strength=1.0)
+        # Step 3: JPEG Artifact Deblock (only when blocky/noisy compression artifacts exist — never blur soft bokeh!)
+        if analysis.get("noise_score", 0.0) > 7.5:
+            current_img, _ = self.deblocker.execute(current_img, strength=0.85)
             pipeline_log.append("SwinIR JPEG Artifact & Ringing Suppression")
 
         # Step 4: Denoise if sensor noise detected or requested
@@ -124,25 +124,13 @@ class PipelineOrchestrator:
             current_img, _ = self.colorizer.execute(current_img, saturation=1.15)
             pipeline_log.append("Deep Spectrum B&W Colorizer")
 
-        # Step 7: Extreme Face Restoration Ensemble (GFPGAN + CodeFormer + RestoreFormer)
-        face_count = int(analysis.get("face_count", 0))
-        if allow_face_restore and face_count > 0:
-            current_img, face_met = self.extreme_face.restore_faces(
-                current_img,
-                model_type=FaceRestoreModel.AUTO_ENSEMBLE,
-                user_fidelity=float(face_restoration_strength),
-                identity_weight=float(identity_preservation),
-                adaptive_strength=True,
-            )
-            pipeline_log.append(f"Extreme Face Restoration Ensemble ({face_count} faces restored with CodeFormer Identity Guard)")
-
-        # Step 8: Men's, Women's, or Universal Portrait Studio Processing (Executed natively before SR for 16x speed & low RAM)
+        # Step 7: Men's, Women's, or Universal Portrait Studio Processing (Executed natively before SR for speed)
         try:
             pp = PortraitProfile(portrait_profile.lower())
         except ValueError:
             pp = PortraitProfile.UNIVERSAL
 
-        effective_clarity = max(10.0, min(100.0, (float(ai_clarity) * 0.55) + (float(sharpness) * 0.45)))
+        effective_clarity = max(15.0, min(100.0, (float(ai_clarity) * 0.55) + (float(sharpness) * 0.45)))
         current_img, p_metrics = self.portrait_studio.process_portrait(
             current_img,
             profile=pp,
@@ -158,7 +146,7 @@ class PipelineOrchestrator:
         else:
             pipeline_log.append("Universal Natural Portrait (Identity & Micro-Pore Preservation)")
 
-        # Step 9: Professional Colour Science
+        # Step 8: Professional Colour Science
         try:
             cp = ColorProfile(color_profile.lower())
         except ValueError:
@@ -172,12 +160,12 @@ class PipelineOrchestrator:
         )
         pipeline_log.append(f"Professional Colour Science ({cp.name.replace('_', ' ').title()})")
 
-        # Step 10: Optical Bokeh Blur (if requested)
+        # Step 9: Optical Bokeh Blur (if requested)
         if bokeh_radius > 0:
             current_img, _ = self.bokeh.execute(current_img, radius=bokeh_radius)
             pipeline_log.append(f"DSLR Background Bokeh Blur ({bokeh_radius}px)")
 
-        # Step 11: Extreme Super-Resolution LAST (Real-ESRGAN + SwinIR 2x/4x with memory-safe ceiling)
+        # Step 10: Extreme Super-Resolution (Real-ESRGAN + SwinIR 2x/4x with memory-safe ceiling)
         if target_scale > 1:
             current_img, sr_met = self.extreme_sr.upscale(
                 current_img,
@@ -187,9 +175,30 @@ class PipelineOrchestrator:
                 respect_cloud_ceiling=True,
             )
             pipeline_log.append(f"Extreme Super-Resolution ({sr_met['scale']} Real-ESRGAN + SwinIR)")
-        elif sharpness > 50:
-            amt = 1.0 + ((float(sharpness) - 50.0) / 50.0) * 0.25
-            current_img = ImageEnhance.Sharpness(current_img).enhance(amt)
+
+        gc.collect()
+
+        # Step 11 (FINAL / LAST ENGINE): Maximum-Strength GFPGAN Face Restoration + Whole-Image HD Clarity Finish
+        # Running GFPGAN & final micro-clarity AT THE VERY END guarantees eyes, eyelashes, beard, and micro-details
+        # are restored at full upscaled resolution and NEVER blurred out by earlier stages.
+        face_count = int(analysis.get("face_count", 0))
+        if allow_face_restore and (face_count > 0 or pp in (PortraitProfile.MEN, PortraitProfile.WOMEN)):
+            current_img, face_met = self.extreme_face.restore_faces(
+                current_img,
+                model_type=FaceRestoreModel.AUTO_ENSEMBLE,
+                user_fidelity=float(face_restoration_strength),
+                identity_weight=float(identity_preservation),
+                adaptive_strength=False,
+            )
+            processed_faces = face_met.get("faces_processed", face_count)
+            pipeline_log.append(f"GFPGAN Final High-Clarity Restoration ({processed_faces} faces polished last)")
+
+        # Final High-Definition Micro-Clarity & Edge Crispness Pass across whole photo
+        sharp_pct = int(75 + (effective_clarity / 100.0) * 45)
+        current_img = current_img.filter(ImageFilter.UnsharpMask(radius=1.0, percent=sharp_pct, threshold=2))
+        if ai_clarity >= 75:
+            current_img = ImageEnhance.Contrast(current_img).enhance(1.02 + ((ai_clarity - 75) / 25.0) * 0.025)
+        pipeline_log.append("Final HD Clarity & Micro-Edge Polish")
 
         gc.collect()
 

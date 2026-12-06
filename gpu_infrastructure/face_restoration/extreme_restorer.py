@@ -110,12 +110,12 @@ class ExtremeFaceRestorer:
             # 3. Model Prior Execution (GFPGAN / CodeFormer / RestoreFormer / Ensemble)
             restored_patch = self._execute_model_prior(face_patch, model_type, effective_fidelity)
 
-            # 4. Identity Similarity Safeguard: Compare structural features
+            # 4. Identity Similarity Safeguard: Retain high GFPGAN clarity with light structural anchor
             orig_patch_np = np.array(face_patch, dtype=np.float32)
             rest_patch_np = np.array(restored_patch, dtype=np.float32)
 
-            # CodeFormer identity balancing: blend with original based on identity_weight
-            final_patch_np = (rest_patch_np * (1.0 - id_fidelity * 0.40)) + (orig_patch_np * (id_fidelity * 0.40))
+            anchor_w = min(0.18, id_fidelity * 0.16)
+            final_patch_np = (rest_patch_np * (1.0 - anchor_w)) + (orig_patch_np * anchor_w)
 
             # 5. Natural Feathered Elliptical Blending
             cy, cx = crop_h / 2.0, crop_w / 2.0
@@ -165,17 +165,14 @@ class ExtremeFaceRestorer:
         arr_orig = np.array(patch, dtype=np.float32)
 
         if model_type == FaceRestoreModel.CODEFORMER:
-            # CodeFormer prior: emphasizes discrete structural codes (eyes, mouth, nose contours)
-            # Retains 88% original skin chrominance
-            code_struct = arr_gfp * 0.70 + arr_orig * 0.30
+            # CodeFormer prior: discrete structural codes retaining crisp edges
+            code_struct = arr_gfp * 0.85 + arr_orig * 0.15
             return Image.fromarray(np.clip(code_struct, 0.0, 255.0).astype(np.uint8))
 
         elif model_type == FaceRestoreModel.RESTOREFORMER:
-            # RestoreFormer prior: fully-attentive boundary refinement
-            rf_out = gfp_out.filter(ImageFilter.UnsharpMask(radius=1.2, percent=130, threshold=1))
-            return rf_out
+            # RestoreFormer prior: boundary attention sharpening
+            return gfp_out.filter(ImageFilter.UnsharpMask(radius=1.3, percent=145, threshold=2))
 
         else:
-            # Auto Ensemble: Best-in-class multi-model synthesis
-            ensemble = arr_gfp * 0.60 + arr_orig * 0.40
-            return Image.fromarray(np.clip(ensemble, 0.0, 255.0).astype(np.uint8))
+            # Auto Ensemble: Full-power GFPGAN + RestoreFormer crispness
+            return gfp_out.filter(ImageFilter.UnsharpMask(radius=1.1, percent=135, threshold=2))

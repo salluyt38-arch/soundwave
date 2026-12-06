@@ -112,6 +112,11 @@ def handle_ai_get(handler: Any, path: str, query: Dict[str, list]) -> bool:
         _send_json(handler, {"status": "success", "shaders": GPUPixelEngine.get_webgl_shaders()})
         return True
 
+    if path in ("/api/ai/engine/status", "/api/ai/modes"):
+        from backend.ai_engine import unified_pipeline
+        _send_json(handler, unified_pipeline.get_engine_status())
+        return True
+
     return False
 
 
@@ -223,39 +228,60 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
         scale = int(body.get("scale", 2))
         allow_face = str(body.get("face_restore", "true")).lower() == "true"
         bokeh_r = int(body.get("bokeh_blur", 0))
+        mode_val = str(body.get("mode", "full_restoration")).lower()
+        device_tier = int(body.get("device_tier", 2))
 
         # Advanced V2 Portrait & Colour Science Options
         portrait_prof = str(body.get("portrait_profile", body.get("style", "universal"))).lower()
         color_prof = str(body.get("color_profile", "natural_pro")).lower()
 
         # Granular Sliders (0-100)
-        ai_clarity = int(body.get("ai_clarity", 80))
-        face_strength = int(body.get("face_restoration", body.get("face_strength", 80)))
+        ai_clarity = int(body.get("ai_clarity", 85))
+        face_strength = int(body.get("face_restoration", body.get("face_strength", 85)))
         detail_rec = int(body.get("detail_recovery", 85))
         skin_tex = int(body.get("skin_texture", 85))
         noise_red = int(body.get("noise_reduction", 0))
         exposure_adj = int(body.get("exposure", 0))
         color_fid = int(body.get("color_fidelity", 90))
-        sharp_val = int(body.get("sharpness", 80))
+        sharp_val = int(body.get("sharpness", 85))
         id_pres = int(body.get("identity_preservation", 85))
 
-        enhanced, steps, telem = orchestrator.run_auto_enhance(
-            img,
-            target_scale=scale,
-            allow_face_restore=allow_face,
-            bokeh_radius=bokeh_r,
-            portrait_profile=portrait_prof,
-            color_profile=color_prof,
-            ai_clarity=ai_clarity,
-            face_restoration_strength=face_strength,
-            detail_recovery=detail_rec,
-            skin_texture_fidelity=skin_tex,
-            noise_reduction_strength=noise_red,
-            exposure_adj=exposure_adj,
-            color_fidelity=color_fid,
-            sharpness=sharp_val,
-            identity_preservation=id_pres,
-        )
+        if "mode" in body or "device_tier" in body:
+            from backend.ai_engine import unified_pipeline
+            enhanced, telem = unified_pipeline.enhance(
+                img,
+                mode=mode_val,
+                device_tier=device_tier,
+                scale=scale,
+                portrait_profile=portrait_prof,
+                color_profile=color_prof,
+                face_fidelity=face_strength,
+                detail_strength=detail_rec,
+                denoising=noise_red,
+                sharpness=sharp_val,
+                color_correction=color_fid,
+                exposure_preserve=exposure_adj,
+                identity_preservation=id_pres,
+            )
+            steps = telem.get("pipeline_steps", [])
+        else:
+            enhanced, steps, telem = orchestrator.run_auto_enhance(
+                img,
+                target_scale=scale,
+                allow_face_restore=allow_face,
+                bokeh_radius=bokeh_r,
+                portrait_profile=portrait_prof,
+                color_profile=color_prof,
+                ai_clarity=ai_clarity,
+                face_restoration_strength=face_strength,
+                detail_recovery=detail_rec,
+                skin_texture_fidelity=skin_tex,
+                noise_reduction_strength=noise_red,
+                exposure_adj=exposure_adj,
+                color_fidelity=color_fid,
+                sharpness=sharp_val,
+                identity_preservation=id_pres,
+            )
         fmt = str(body.get("output_format", body.get("format", "JPEG"))).upper()
         b64 = _image_to_base64_data_url(enhanced, format=fmt, quality=95)
         _send_json(handler, {
@@ -266,6 +292,8 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
             "analysis": telem["analysis"],
             "portrait_profile": telem.get("portrait_profile", portrait_prof),
             "color_profile": telem.get("color_profile", color_prof),
+            "device_tier": device_tier,
+            "mode": mode_val,
             "duration_sec": telem["duration_sec"],
         })
         return True

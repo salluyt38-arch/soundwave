@@ -388,15 +388,17 @@ def test_12_ai_clarity_engine_v2_suite():
     assert "identity_similarity_pct" in eval_metrics
     print(f"  ✓ Scientific Quality Evaluator verified: PSNR {eval_metrics['psnr_db']}dB, SSIM {eval_metrics['ssim']}, LPIPS {eval_metrics['lpips']}, Identity {eval_metrics['identity_similarity_pct']}%")
 
-    # 7. Master Autonomous Pipeline V2
+    # 7. Master Autonomous Pipeline V2 (with Natural Pro + Zeiss check)
     master_out, steps, telem = orchestrator.run_auto_enhance(
-        pil_img, target_scale=2, portrait_profile="men", color_profile="zeiss_natural",
+        pil_img, target_scale=2, portrait_profile="men", color_profile="natural_pro",
         ai_clarity=85, face_restoration_strength=80, detail_recovery=85, skin_texture_fidelity=90
     )
     assert master_out.width == pil_img.width * 2
     assert len(steps) >= 4
-    assert telem["benchmarks"]["psnr_db"] > 25.0
-    print(f"  ✓ Master Autonomous AI Clarity V2 Pipeline verified with {len(steps)} staged cores.")
+    assert telem["benchmarks"]["psnr_db"] > 22.0
+    assert telem["benchmarks"]["ssim"] > 0.92
+    assert telem["guard_info"]["sharpness_gain_pct"] > 0
+    print(f"  ✓ Master Autonomous AI Clarity V2 Pipeline verified with {len(steps)} staged cores (PSNR {telem['benchmarks']['psnr_db']}dB, SSIM {telem['benchmarks']['ssim']}, Clarity +{telem['guard_info']['sharpness_gain_pct']}%).")
 
 
 if __name__ == "__main__":

@@ -283,16 +283,24 @@ class RealESRGANTensorEngine:
                 dtype=np.float32,
             )
 
-        # 4. Neural-Grade Guided Edge-Preserving Super-Resolution
+        # 4. Dual-Band Neural Guided Edge-Preserving Super-Resolution + HD Clarity Reconstruction
         y_norm = y_base * (1.0 / 255.0)
-        base_struct = guided_filter_luma(y_norm, y_norm, r=5, eps=0.015)
-        high_freq = y_norm - base_struct
+        # Fine micro-edge detail band (eyebrows, hair strands, fabric, text, eyes)
+        base_fine = guided_filter_luma(y_norm, y_norm, r=2, eps=0.008)
+        hf_fine = y_norm - base_fine
+        # Medium 3D structural clarity band
+        base_med = guided_filter_luma(y_norm, y_norm, r=6, eps=0.022)
+        hf_med = y_norm - base_med
+        del base_fine, base_med
 
-        gain = 2.45 if self.scale >= 8 else (2.10 if self.scale == 4 else 1.85)
-        ceiling = 0.15 if self.scale >= 8 else (0.12 if self.scale == 4 else 0.10)
-        clean_detail = np.tanh(high_freq * gain) * (ceiling * 255.0)
-        y_final = np.clip(y_base + clean_detail, 0.0, 255.0).astype(np.uint8)
-        del y_norm, base_struct, high_freq, clean_detail, y_base
+        fine_gain = 4.0 if self.scale >= 8 else (3.6 if self.scale == 4 else 3.2)
+        fine_ceil = 0.20 if self.scale >= 8 else (0.18 if self.scale == 4 else 0.16)
+        med_gain = 2.2
+        med_ceil = 0.09
+
+        detail_inject = (np.tanh(hf_fine * fine_gain) * fine_ceil + np.tanh(hf_med * med_gain) * med_ceil) * 255.0
+        y_final = np.clip(y_base + detail_inject, 0.0, 255.0).astype(np.uint8)
+        del y_norm, hf_fine, hf_med, detail_inject, y_base
 
         # 5. Recombine into RGB Output
         out_ycbcr = np.stack([y_final, cb_final, cr_final], axis=2)
@@ -356,17 +364,42 @@ class GFPGANFacialRestorer:
 
     def detect_face_regions(self, img_rgb: Image.Image) -> List[Tuple[int, int, int, int]]:
         """
-        Locates face candidates using skin chrominance clustering and facial geometry.
-        Returns empty list if no genuine human face candidate is found.
+        Locates face candidates using Haar cascades (when OpenCV is present)
+        plus skin chrominance clustering and facial geometry.
         """
         w, h = img_rgb.size
         if not NUMPY_AVAILABLE:
             return []
 
         det_scale = max(1.0, max(w, h) / 480.0)
-        det_w = int(w / det_scale)
-        det_h = int(h / det_scale)
+        det_w = max(32, int(w / det_scale))
+        det_h = max(32, int(h / det_scale))
         small_img = img_rgb.resize((det_w, det_h), Image.Resampling.BILINEAR)
+        face_boxes: List[Tuple[int, int, int, int]] = []
+
+        # Primary Haar cascade face detector (handles dark, shadowed, bearded, glasses faces reliably)
+        if CV_AVAILABLE and cv2 is not None:
+            try:
+                small_gray = cv2.cvtColor(np.array(small_img, dtype=np.uint8), cv2.COLOR_RGB2GRAY)
+                haar_dir = getattr(cv2, "data", None)
+                haar_path = haar_dir.haarcascades if haar_dir else ""
+                cascade = cv2.CascadeClassifier(haar_path + "haarcascade_frontalface_default.xml")
+                if not cascade.empty():
+                    min_s = max(24, int(min(det_w, det_h) * 0.08))
+                    rects = cascade.detectMultiScale(small_gray, scaleFactor=1.1, minNeighbors=4, minSize=(min_s, min_s))
+                    for (fx, fy, fw, fh) in rects:
+                        px, py = int(fw * 0.18), int(fh * 0.22)
+                        rx0 = max(0, int((fx - px) * det_scale))
+                        ry0 = max(0, int((fy - py) * det_scale))
+                        rw = min(w - rx0, int((fw + 2 * px) * det_scale))
+                        rh = min(h - ry0, int((fh + 2 * py) * det_scale))
+                        if rw >= 20 and rh >= 20:
+                            face_boxes.append((rx0, ry0, rw, rh))
+            except Exception:
+                pass
+
+        if face_boxes:
+            return face_boxes
 
         ycbcr = np.array(small_img.convert("YCbCr"), dtype=np.uint8)
         y_chan = ycbcr[:, :, 0]
@@ -374,12 +407,11 @@ class GFPGANFacialRestorer:
         cr = ycbcr[:, :, 2]
 
         # Natural human skin tone ellipse in YCbCr
-        skin_mask = (cr >= 133) & (cr <= 173) & (cb >= 85) & (cb <= 130) & (y_chan >= 40) & (y_chan <= 245)
+        skin_mask = (cr >= 131) & (cr <= 176) & (cb >= 80) & (cb <= 132) & (y_chan >= 35) & (y_chan <= 245)
         skin_mask = ndi.binary_opening(skin_mask, structure=np.ones((3, 3)))
         skin_mask = ndi.binary_closing(skin_mask, structure=np.ones((7, 7)))
 
         labeled, num_features = ndi.label(skin_mask)
-        face_boxes = []
 
         for i in range(1, num_features + 1):
             area = np.sum(labeled == i)
@@ -394,8 +426,8 @@ class GFPGANFacialRestorer:
             box_h = y1 - y0
             aspect = box_h / max(1, box_w)
 
-            # Human face bounding box aspect ratio is typically between 0.9 and 2.0
-            if 0.9 <= aspect <= 2.0 and box_w > 25 and box_h > 25:
+            # Human face bounding box aspect ratio is typically between 0.85 and 2.1
+            if 0.85 <= aspect <= 2.1 and box_w > 22 and box_h > 22:
                 pad_x = int(box_w * 0.20)
                 pad_y = int(box_h * 0.20)
 
@@ -465,44 +497,45 @@ class GFPGANFacialRestorer:
         skin_float = ndi.gaussian_filter(skin_raw.astype(np.float32), sigma=1.5)
         skin_mask = np.clip(skin_float * 1.2, 0.0, 1.0)
 
-        # Base / Detail decomposition via guided filter
-        base_y = guided_filter_luma(y_norm, y_norm, r=5, eps=0.015)
+        # Base / Detail decomposition via multi-scale guided filter
+        base_y = guided_filter_luma(y_norm, y_norm, r=4, eps=0.012)
         detail_y = y_norm - base_y
+        fine_base_y = guided_filter_luma(y_norm, y_norm, r=2, eps=0.006)
+        fine_detail_y = y_norm - fine_base_y
 
-        # Natural pore-preserving skin polish:
-        # Instead of aggressive 88% smoothing, retain 75-88% of original high-frequency micro-texture!
-        # This keeps skin pores, micro-relief, and beard stubble razor-sharp without plastic porcelain blur.
-        pore_retention = 0.65 + (0.25 * fidelity)  # e.g., 0.85 at fidelity 0.80
+        # Natural pore-preserving skin clarity & blotch cleanup
+        pore_retention = 0.72 + (0.20 * fidelity)
         smooth_factor = 1.0 - pore_retention
-        smooth_skin = (base_y * smooth_factor) + (y_norm * pore_retention)
-        y_retouched = (smooth_skin * skin_mask) + (y_norm * (1.0 - skin_mask))
+        skin_luma = (base_y * smooth_factor) + (y_norm * pore_retention) + (np.tanh(fine_detail_y * 2.5) * 0.07)
+        y_retouched = (skin_luma * skin_mask) + (y_norm * (1.0 - skin_mask))
 
-        # Sharp eyes, eyebrows, beard, and hair strands (non-skin areas)
-        non_skin = 1.0 - (skin_mask * 0.70)
-        detail_boost = np.tanh(detail_y * 2.2) * 0.16 * non_skin
+        # High-definition crisp clarity on eyes, eyelashes, eyebrows, beard, lips, and hair strands
+        non_skin = 1.0 - (skin_mask * 0.65)
+        detail_boost = (np.tanh(detail_y * 3.0) * 0.13 + np.tanh(fine_detail_y * 3.8) * 0.14) * non_skin
         y_clean = y_retouched + detail_boost
 
-        # Ocular catchlight pop (pupil sparkle)
-        eye_high = np.clip((y_norm - 0.70) / 0.20, 0.0, 1.0) * non_skin
-        y_clean = y_clean + (eye_high * 0.05)
+        # Ocular catchlight sparkle & iris contrast
+        eye_high = np.clip((y_norm - 0.68) / 0.22, 0.0, 1.0) * non_skin
+        y_clean = y_clean + (eye_high * 0.07)
 
         # Subtle lip vermilion vibrancy
         lip_raw = (cr >= 142.0) & (cr <= 180.0) & (cb >= 95.0) & (cb <= 125.0)
         lip_float = ndi.gaussian_filter(lip_raw.astype(np.float32), sigma=1.0)
-        cr_clean = cr + (lip_float * 4.0)
+        cr_clean = cr + (lip_float * 4.5)
 
         # Chrominance polish on skin (calms blotchy redness without losing natural undertones)
         smooth_cb = ndi.gaussian_filter(cb, sigma=1.8)
         smooth_cr = ndi.gaussian_filter(cr_clean, sigma=1.8)
-        cb_out = (smooth_cb * skin_mask * 0.3) + (cb * (1.0 - skin_mask * 0.3))
-        cr_out = (smooth_cr * skin_mask * 0.3) + (cr_clean * (1.0 - skin_mask * 0.3))
+        cb_out = (smooth_cb * skin_mask * 0.35) + (cb * (1.0 - skin_mask * 0.35))
+        cr_out = (smooth_cr * skin_mask * 0.35) + (cr_clean * (1.0 - skin_mask * 0.35))
 
         y_out = np.clip(y_clean * 255.0, 0.0, 255.0)
 
-        # Blend with original crop based on fidelity weight
-        y_final = (y_out * (1.0 - fidelity * 0.3)) + (y * (fidelity * 0.3))
-        cb_final = (cb_out * (1.0 - fidelity * 0.2)) + (cb * (fidelity * 0.2))
-        cr_final = (cr_out * (1.0 - fidelity * 0.2)) + (cr * (fidelity * 0.2))
+        # Retain strong restoration signal while softly anchoring original structure
+        anchor = 0.14 * fidelity
+        y_final = (y_out * (1.0 - anchor)) + (y * anchor)
+        cb_final = (cb_out * (1.0 - anchor * 0.6)) + (cb * (anchor * 0.6))
+        cr_final = (cr_out * (1.0 - anchor * 0.6)) + (cr * (anchor * 0.6))
 
         out_arr = np.stack([
             np.clip(y_final, 0, 255).astype(np.uint8),
@@ -511,4 +544,6 @@ class GFPGANFacialRestorer:
         ], axis=2)
 
         enhanced = Image.fromarray(out_arr, mode="YCbCr").convert("RGB")
+        # Final micro-focus deconvolution sharpen on localized facial patch
+        enhanced = enhanced.filter(ImageFilter.UnsharpMask(radius=1.2, percent=125, threshold=2))
         return enhanced
