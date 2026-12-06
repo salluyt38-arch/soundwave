@@ -298,9 +298,12 @@ class RealESRGANTensorEngine:
         med_gain = 2.2
         med_ceil = 0.09
 
-        detail_inject = (np.tanh(hf_fine * fine_gain) * fine_ceil + np.tanh(hf_med * med_gain) * med_ceil) * 255.0
+        # Ignore sub-quantum 8-bit gradient rounding steps (<0.008) so smooth dark walls/skies never show contour bands
+        hf_fine_gated = np.where(np.abs(hf_fine) < 0.008, 0.0, hf_fine)
+        hf_med_gated = np.where(np.abs(hf_med) < 0.010, 0.0, hf_med)
+        detail_inject = (np.tanh(hf_fine_gated * fine_gain) * fine_ceil + np.tanh(hf_med_gated * med_gain) * med_ceil) * 255.0
         y_final = np.clip(y_base + detail_inject, 0.0, 255.0).astype(np.uint8)
-        del y_norm, hf_fine, hf_med, detail_inject, y_base
+        del y_norm, hf_fine, hf_med, hf_fine_gated, hf_med_gated, detail_inject, y_base
 
         # 5. Recombine into RGB Output
         out_ycbcr = np.stack([y_final, cb_final, cr_final], axis=2)
