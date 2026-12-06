@@ -89,12 +89,12 @@ def handle_ai_get(handler: Any, path: str, query: Dict[str, list]) -> bool:
     """Dispatches GET /api/ai/* endpoints."""
     if path == "/api/ai/models":
         models = registry.list_models()
-        handler.send_json({"status": "success", "count": len(models), "models": models})
+        _send_json(handler, {"status": "success", "count": len(models), "models": models})
         return True
 
     if path == "/api/ai/models/status":
         diag = run_system_diagnostics()
-        handler.send_json({
+        _send_json(handler, {
             "status": diag["status"],
             "total_registered": diag["models_summary"]["total_registered"],
             "operational": diag["models_summary"]["operational"],
@@ -104,12 +104,12 @@ def handle_ai_get(handler: Any, path: str, query: Dict[str, list]) -> bool:
 
     if path == "/api/ai/system/status":
         diag = run_system_diagnostics()
-        handler.send_json(diag)
+        _send_json(handler, diag)
         return True
 
     if path == "/api/ai/beauty/shaders":
         from .beauty import GPUPixelEngine
-        handler.send_json({"status": "success", "shaders": GPUPixelEngine.get_webgl_shaders()})
+        _send_json(handler, {"status": "success", "shaders": GPUPixelEngine.get_webgl_shaders()})
         return True
 
     return False
@@ -123,12 +123,12 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path in ("/api/ai/face/analyze", "/api/face/analyze"):
         img, err = _extract_image_payload(body)
         if err:
-            handler.send_json({"error": err, "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": err, "status": "invalid_payload"}, status=400)
             return True
         from .beauty import FaceAnalyzer
         analyzer = FaceAnalyzer()
         res = analyzer.analyze(img)
-        handler.send_json({
+        _send_json(handler, {
             "status": "completed",
             "analysis": res.to_dict(),
             "duration_sec": round(time.time() - start_time, 3)
@@ -139,7 +139,7 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path in ("/api/ai/beauty/filter", "/api/beauty/filter"):
         img, err = _extract_image_payload(body)
         if err:
-            handler.send_json({"error": err, "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": err, "status": "invalid_payload"}, status=400)
             return True
 
         from .beauty import FaceAnalyzer, GPUPixelEngine, IntelligentFilterEngine, PortraitFilterType, StylePreset
@@ -192,7 +192,7 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
 
         fmt = str(body.get("format", "JPEG")).upper()
         b64 = _image_to_base64_data_url(final_img, format=fmt)
-        handler.send_json({
+        _send_json(handler, {
             "status": "completed",
             "image": b64,
             "beauty_metrics": beauty_metrics,
@@ -206,11 +206,11 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path == "/api/ai/analyze":
         img, err = _extract_image_payload(body)
         if err:
-            handler.send_json({"error": err, "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": err, "status": "invalid_payload"}, status=400)
             return True
         analyzer = QualityAnalyzerAdapter()
         _, metrics = analyzer.execute(img)
-        handler.send_json({"status": "completed", "analysis": metrics})
+        _send_json(handler, {"status": "completed", "analysis": metrics})
         return True
 
     # 2. Intelligent Auto-Enhance Pipeline (Autonomous Backend Master V2)
@@ -256,7 +256,8 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
             sharpness=sharp_val,
             identity_preservation=id_pres,
         )
-        b64 = _image_to_base64_data_url(enhanced)
+        fmt = str(body.get("output_format", body.get("format", "JPEG"))).upper()
+        b64 = _image_to_base64_data_url(enhanced, format=fmt, quality=95)
         _send_json(handler, {
             "status": "completed",
             "image": b64,
@@ -273,14 +274,15 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path == "/api/ai/super-resolution":
         img, err = _extract_image_payload(body)
         if err:
-            handler.send_json({"error": err, "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": err, "status": "invalid_payload"}, status=400)
             return True
         scale = int(body.get("scale", 4))
         sr = SuperResolutionAdapter()
         enhanced, sr_metrics = sr.execute(img, scale=scale)
-        b64 = _image_to_base64_data_url(enhanced)
+        fmt = str(body.get("output_format", body.get("format", "JPEG"))).upper()
+        b64 = _image_to_base64_data_url(enhanced, format=fmt, quality=95)
         bench = BenchmarkMetrics.benchmark_run(img, enhanced, sr_metrics["duration_sec"])
-        handler.send_json({
+        _send_json(handler, {
             "status": "completed",
             "image": b64,
             "scale": sr_metrics["requested_scale"],
@@ -293,14 +295,14 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path == "/api/ai/face-restore":
         img, err = _extract_image_payload(body)
         if err:
-            handler.send_json({"error": err, "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": err, "status": "invalid_payload"}, status=400)
             return True
         fidelity = float(body.get("fidelity_weight", 0.85))
         restorer = FaceRestorationAdapter()
         restored, r_metrics = restorer.execute(img, fidelity_weight=fidelity)
         b64 = _image_to_base64_data_url(restored)
         bench = BenchmarkMetrics.benchmark_run(img, restored, r_metrics["duration_sec"])
-        handler.send_json({
+        _send_json(handler, {
             "status": "completed",
             "image": b64,
             "quality_metrics": bench,
@@ -312,14 +314,14 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path == "/api/ai/denoise":
         img, err = _extract_image_payload(body)
         if err:
-            handler.send_json({"error": err, "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": err, "status": "invalid_payload"}, status=400)
             return True
         h_lum = float(body.get("h_luminance", 7.0))
         denoiser = ImageDenoiserAdapter()
         denoised, d_metrics = denoiser.execute(img, h_luminance=h_lum)
         b64 = _image_to_base64_data_url(denoised)
         bench = BenchmarkMetrics.benchmark_run(img, denoised, d_metrics["duration_sec"])
-        handler.send_json({
+        _send_json(handler, {
             "status": "completed",
             "image": b64,
             "quality_metrics": bench,
@@ -331,14 +333,14 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path == "/api/ai/deblur":
         img, err = _extract_image_payload(body)
         if err:
-            handler.send_json({"error": err, "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": err, "status": "invalid_payload"}, status=400)
             return True
         strength = float(body.get("strength", 1.0))
         deblurrer = MotionDeblurAdapter()
         deblurred, db_metrics = deblurrer.execute(img, strength=strength)
         b64 = _image_to_base64_data_url(deblurred)
         bench = BenchmarkMetrics.benchmark_run(img, deblurred, db_metrics["duration_sec"])
-        handler.send_json({
+        _send_json(handler, {
             "status": "completed",
             "image": b64,
             "quality_metrics": bench,
@@ -350,14 +352,15 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path == "/api/ai/lowlight":
         img, err = _extract_image_payload(body)
         if err:
-            handler.send_json({"error": err, "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": err, "status": "invalid_payload"}, status=400)
             return True
         gamma = float(body.get("gamma", 1.35))
         lowlighter = LowLightAdapter()
         enhanced, ll_metrics = lowlighter.execute(img, gamma=gamma)
-        b64 = _image_to_base64_data_url(enhanced)
+        fmt = str(body.get("output_format", body.get("format", "JPEG"))).upper()
+        b64 = _image_to_base64_data_url(enhanced, format=fmt, quality=95)
         bench = BenchmarkMetrics.benchmark_run(img, enhanced, ll_metrics["duration_sec"])
-        handler.send_json({
+        _send_json(handler, {
             "status": "completed",
             "image": b64,
             "quality_metrics": bench,
@@ -369,12 +372,12 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path == "/api/ai/background-remove":
         img, err = _extract_image_payload(body)
         if err:
-            handler.send_json({"error": err, "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": err, "status": "invalid_payload"}, status=400)
             return True
         bg_rem = BackgroundRemoverAdapter()
         cutout, bg_metrics = bg_rem.execute(img)
         b64 = _image_to_base64_data_url(cutout, format="PNG")
-        handler.send_json({
+        _send_json(handler, {
             "status": "completed",
             "image": b64,
             "format": "image/png",
@@ -386,14 +389,14 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path == "/api/ai/bokeh":
         img, err = _extract_image_payload(body)
         if err:
-            handler.send_json({"error": err, "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": err, "status": "invalid_payload"}, status=400)
             return True
         radius = int(body.get("radius", 15))
         bokeh_ad = BokehBlurAdapter()
         b_img, b_metrics = bokeh_ad.execute(img, radius=radius)
         b64 = _image_to_base64_data_url(b_img)
         bench = BenchmarkMetrics.benchmark_run(img, b_img, b_metrics["duration_sec"])
-        handler.send_json({
+        _send_json(handler, {
             "status": "completed",
             "image": b64,
             "quality_metrics": bench,
@@ -405,7 +408,7 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path == "/api/ai/colorize":
         img, err = _extract_image_payload(body)
         if err:
-            handler.send_json({"error": err, "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": err, "status": "invalid_payload"}, status=400)
             return True
         sat = float(body.get("saturation", 1.15))
         warm = float(body.get("warmth", 1.05))
@@ -413,7 +416,7 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
         c_img, c_metrics = colorizer.execute(img, saturation=sat, warmth=warm)
         b64 = _image_to_base64_data_url(c_img)
         bench = BenchmarkMetrics.benchmark_run(img, c_img, c_metrics["duration_sec"])
-        handler.send_json({
+        _send_json(handler, {
             "status": "completed",
             "image": b64,
             "quality_metrics": bench,
@@ -425,14 +428,14 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path == "/api/ai/old-photo-restore":
         img, err = _extract_image_payload(body)
         if err:
-            handler.send_json({"error": err, "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": err, "status": "invalid_payload"}, status=400)
             return True
         rem_scratches = str(body.get("remove_scratches", "true")).lower() == "true"
         restorer = OldPhotoRestorationAdapter()
         r_img, r_metrics = restorer.execute(img, remove_scratches=rem_scratches)
         b64 = _image_to_base64_data_url(r_img)
         bench = BenchmarkMetrics.benchmark_run(img, r_img, r_metrics["duration_sec"])
-        handler.send_json({
+        _send_json(handler, {
             "status": "completed",
             "image": b64,
             "quality_metrics": bench,
@@ -444,14 +447,14 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path == "/api/ai/deblock":
         img, err = _extract_image_payload(body)
         if err:
-            handler.send_json({"error": err, "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": err, "status": "invalid_payload"}, status=400)
             return True
         strength = float(body.get("strength", 1.0))
         deblocker = JpegDeblockAdapter()
         d_img, d_metrics = deblocker.execute(img, strength=strength)
         b64 = _image_to_base64_data_url(d_img)
         bench = BenchmarkMetrics.benchmark_run(img, d_img, d_metrics["duration_sec"])
-        handler.send_json({
+        _send_json(handler, {
             "status": "completed",
             "image": b64,
             "quality_metrics": bench,
@@ -463,14 +466,14 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path == "/api/ai/compress":
         img, err = _extract_image_payload(body)
         if err:
-            handler.send_json({"error": err, "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": err, "status": "invalid_payload"}, status=400)
             return True
         quality = int(body.get("quality", 82))
         fmt = str(body.get("format", "WEBP")).upper()
         compressor = SmartCompressorAdapter()
         c_img, c_metrics = compressor.execute(img, target_quality=quality, format=fmt)
         b64 = _image_to_base64_data_url(c_img, format=fmt)
-        handler.send_json({
+        _send_json(handler, {
             "status": "completed",
             "image": b64,
             "metrics": c_metrics,
@@ -482,7 +485,7 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
     if path == "/api/ai/batch-enhance":
         images_list = body.get("images", [])
         if not images_list or not isinstance(images_list, list):
-            handler.send_json({"error": "Pass 'images' as a list of base64 strings.", "status": "invalid_payload"}, status=400)
+            _send_json(handler, {"error": "Pass 'images' as a list of base64 strings.", "status": "invalid_payload"}, status=400)
             return True
 
         # Limit batch to 8 items to protect server memory
@@ -507,7 +510,7 @@ def handle_ai_post(handler: Any, path: str, body: Dict[str, Any]) -> bool:
                 "psnr_db": telem["benchmarks"]["psnr_db"],
             })
 
-        handler.send_json({
+        _send_json(handler, {
             "status": "completed",
             "total_submitted": len(images_list),
             "processed_count": len(results),

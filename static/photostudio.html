@@ -543,6 +543,24 @@
                 <input type="range" id="sliderSkinTexture" min="0" max="100" value="85" oninput="document.getElementById('txtSkinTexture').textContent = this.value + '%'" class="w-full accent-pink-400 h-1 bg-slate-800 rounded">
               </div>
 
+              <!-- Noise Reduction -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px]">
+                  <span class="text-slate-300 font-bold">Noise Reduction:</span>
+                  <span id="txtNoiseReduction" class="text-teal-300 font-mono font-bold">0% (Auto)</span>
+                </div>
+                <input type="range" id="sliderNoiseReduction" min="0" max="100" value="0" oninput="document.getElementById('txtNoiseReduction').textContent = this.value == 0 ? '0% (Auto)' : this.value + '%'" class="w-full accent-teal-400 h-1 bg-slate-800 rounded">
+              </div>
+
+              <!-- Colour Fidelity -->
+              <div class="space-y-1">
+                <div class="flex justify-between text-[11px]">
+                  <span class="text-slate-300 font-bold">Colour Fidelity:</span>
+                  <span id="txtColorFidelity" class="text-rose-300 font-mono font-bold">90%</span>
+                </div>
+                <input type="range" id="sliderColorFidelity" min="0" max="100" value="90" oninput="document.getElementById('txtColorFidelity').textContent = this.value + '%'" class="w-full accent-rose-400 h-1 bg-slate-800 rounded">
+              </div>
+
               <!-- Exposure Calibration -->
               <div class="space-y-1">
                 <div class="flex justify-between text-[11px]">
@@ -1318,7 +1336,7 @@
       if (file) processUploadedFile(file);
     }
 
-    function loadBase64Image(src) {
+    function loadBase64Image(src, skipAutoTrigger = false) {
       const img = new Image();
       img.crossOrigin = 'anonymous';
       img.onload = function() {
@@ -1339,15 +1357,70 @@
         updateSplitUI(50);
         renderLiveFilters();
 
-        // ⚡ AUTONOMOUS BACKEND MASTER: User drops photo -> Backend automatically enhances!
+        // ⚡ AUTONOMOUS BACKEND MASTER: User drops/uploads photo -> Backend automatically enhances!
         const autoEnhanceCheckbox = document.getElementById('chkAutoEnhanceOnUpload');
-        if (!autoEnhanceCheckbox || autoEnhanceCheckbox.checked) {
+        if (!skipAutoTrigger && (!autoEnhanceCheckbox || autoEnhanceCheckbox.checked)) {
           setTimeout(() => {
             if (originalImageObj && !isAIActive) runAutoEnhance();
-          }, 350);
+          }, 250);
         }
       };
       img.src = src;
+    }
+
+    // Shared resilient JSON POST helper with automatic cold-start / 502 / 503 retry
+    async function safeFetchJsonWithRetry(url, bodyObj, statusEl = null, signal = null, maxAttempts = 3) {
+      const retryDelays = [2000, 3500, 5000];
+      const payloadStr = JSON.stringify(bodyObj);
+      let lastErr = null;
+
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        try {
+          const response = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: payloadStr,
+            signal: signal || undefined
+          });
+
+          const rawText = await response.text();
+          let data = null;
+          try {
+            data = rawText ? JSON.parse(rawText) : null;
+          } catch (parseErr) {
+            data = null;
+          }
+
+          if (response.ok && data) {
+            return { ok: true, status: response.status, data };
+          }
+
+          // Recover cleanly from Render 502/503/504 / Cloudflare transient responses
+          if ([502, 503, 504, 429].includes(response.status) || !data) {
+            lastErr = new Error(
+              (data && (data.error || data.message)) ||
+              `Cloud AI Worker is waking up or busy (HTTP ${response.status}). Retrying automatically...`
+            );
+            if (attempt < maxAttempts) {
+              const waitMs = retryDelays[attempt - 1] || 3000;
+              if (statusEl) statusEl.textContent = `Worker calibrating... Retry ${attempt}/${maxAttempts} in ${Math.round(waitMs / 1000)}s`;
+              await new Promise(r => setTimeout(r, waitMs));
+              continue;
+            }
+          } else {
+            throw new Error((data && (data.error || data.message)) || `Request failed (HTTP ${response.status})`);
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') throw err;
+          lastErr = err;
+          if (attempt < maxAttempts) {
+            if (statusEl) statusEl.textContent = `Reconnecting to Cloud AI (${attempt}/${maxAttempts})...`;
+            await new Promise(r => setTimeout(r, 2000));
+            continue;
+          }
+        }
+      }
+      throw lastErr || new Error('Cloud compute worker unavailable. Please retry in a moment.');
     }
 
     // =============================================================
@@ -1726,20 +1799,14 @@
           statusText.textContent = 'Neural Defect Healing in progress...';
         }, 500);
 
-        const response = await fetch('/api/old-photo-restore', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            image: sendB64,
-            remove_scratches: true,
-            colorize: false,
-            face_restore: true,
-            contrast_recovery: true
-          })
-        });
-
-        const data = await response.json();
-        if (!response.ok || (data.status !== 'completed' && data.status !== 'JobStatus.COMPLETED') || !data.image) {
+        const { data } = await safeFetchJsonWithRetry('/api/old-photo-restore', {
+          image: sendB64,
+          remove_scratches: true,
+          colorize: false,
+          face_restore: true,
+          contrast_recovery: true
+        }, statusText);
+        if ((data.status !== 'completed' && data.status !== 'JobStatus.COMPLETED') || !data.image) {
           throw new Error(data.error || 'Old photo restoration failed');
         }
 
@@ -1834,18 +1901,12 @@
           statusText.textContent = 'Synthesizing organic natural colors...';
         }, 500);
 
-        const response = await fetch('/api/colorize', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            image: sendB64,
-            saturation: 1.15,
-            warmth: 1.05
-          })
-        });
-
-        const data = await response.json();
-        if (!response.ok || (data.status !== 'completed' && data.status !== 'JobStatus.COMPLETED') || !data.image) {
+        const { data } = await safeFetchJsonWithRetry('/api/colorize', {
+          image: sendB64,
+          saturation: 1.15,
+          warmth: 1.05
+        }, statusText);
+        if ((data.status !== 'completed' && data.status !== 'JobStatus.COMPLETED') || !data.image) {
           throw new Error(data.error || 'Colorization failed');
         }
 
@@ -1889,16 +1950,23 @@
     // AUTONOMOUS AI SUITE (AUTO-ENHANCE, CUTOUT, DEBLUR, LOW-LIGHT, DENOISE, ANALYZE)
     // =============================================================
 
+    let isAutoEnhanceBusy = false;
     async function runAutoEnhance() {
+      if (isAutoEnhanceBusy) {
+        console.warn("Auto-enhance already running.");
+        return;
+      }
       if (!originalImageObj && !currentWorkingBase64) {
         alert("Please choose or upload a photo first!");
         return;
       }
+      isAutoEnhanceBusy = true;
       const modal = document.getElementById('aiProgressModal');
       const progressBar = document.getElementById('aiProgressBar');
       const progressPct = document.getElementById('aiProgressPct');
       const statusText = document.getElementById('aiProgressStatusText');
 
+      aiAbortController = new AbortController();
       modal.classList.remove('hidden');
       updateAIStep('stepSecurity', 'iconSecurity', 'active', '1. Quality Assessment & Defect Classification');
       updateAIStep('stepRoute', 'iconRoute', 'pending', '2. Intelligent Model Routing');
@@ -1918,7 +1986,7 @@
         timerEl.textContent = `${sec}s`;
       }, 100);
 
-      const maxDim = 1280;
+      const maxDim = 1080;
       const ow = originalImageObj.naturalWidth || 800;
       const oh = originalImageObj.naturalHeight || 600;
       let sendW = ow, sendH = oh;
@@ -1928,8 +1996,11 @@
       }
       const c = document.createElement('canvas');
       c.width = sendW; c.height = sendH;
-      c.getContext('2d').drawImage(originalImageObj, 0, 0, sendW, sendH);
-      const sendB64 = c.toDataURL('image/jpeg', 0.95);
+      const ctx = c.getContext('2d');
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(originalImageObj, 0, 0, sendW, sendH);
+      const sendB64 = c.toDataURL('image/jpeg', 0.94);
 
       try {
         setTimeout(() => {
@@ -1938,7 +2009,7 @@
           progressBar.style.width = '55%';
           progressPct.textContent = '55%';
           statusText.textContent = 'Executing staged neural restoration...';
-        }, 600);
+        }, 500);
 
         const selScaleEl = document.getElementById('selAiScale');
         const scaleVal = selScaleEl ? parseInt(selScaleEl.value) || 4 : 4;
@@ -1950,33 +2021,33 @@
         const faceStrength = parseInt(document.getElementById('sliderFaceRestoreStrength')?.value || 80);
         const detailRec = parseInt(document.getElementById('sliderDetailRecovery')?.value || 85);
         const skinTex = parseInt(document.getElementById('sliderSkinTexture')?.value || 85);
+        const noiseRed = parseInt(document.getElementById('sliderNoiseReduction')?.value || 0);
+        const colorFid = parseInt(document.getElementById('sliderColorFidelity')?.value || 90);
         const expAdj = parseInt(document.getElementById('sliderExposureAdj')?.value || 0);
         const sharpVal = parseInt(document.getElementById('sliderSharpness')?.value || 80);
         const idPres = parseInt(document.getElementById('sliderIdentityPres')?.value || 85);
 
-        const response = await fetch('/api/ai/auto-enhance', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            image: sendB64,
-            scale: scaleVal,
-            face_restore: true,
-            bokeh_blur: parseInt(document.getElementById('sliderBokehBlur').value) || 0,
-            portrait_profile: portraitProf,
-            color_profile: colorProf,
-            ai_clarity: aiClarity,
-            face_restoration: faceStrength,
-            detail_recovery: detailRec,
-            skin_texture: skinTex,
-            exposure: expAdj,
-            sharpness: sharpVal,
-            identity_preservation: idPres
-          })
-        });
+        const { data } = await safeFetchJsonWithRetry('/api/ai/auto-enhance', {
+          image: sendB64,
+          scale: scaleVal,
+          face_restore: document.getElementById('chkRunGfpgan') ? document.getElementById('chkRunGfpgan').checked : true,
+          bokeh_blur: parseInt(document.getElementById('sliderBokehBlur')?.value) || 0,
+          portrait_profile: portraitProf,
+          color_profile: colorProf,
+          ai_clarity: aiClarity,
+          face_restoration: faceStrength,
+          detail_recovery: detailRec,
+          skin_texture: skinTex,
+          noise_reduction: noiseRed,
+          color_fidelity: colorFid,
+          exposure: expAdj,
+          sharpness: sharpVal,
+          identity_preservation: idPres,
+          output_format: 'JPEG'
+        }, statusText, aiAbortController.signal, 3);
 
-        const data = await response.json();
-        if (!response.ok || data.status !== 'completed' || !data.image) {
-          throw new Error(data.error || 'Auto-enhance pipeline failed');
+        if (!data || data.status !== 'completed' || !data.image) {
+          throw new Error((data && data.error) || 'Auto-enhance pipeline failed');
         }
 
         updateAIStep('stepRoute', 'iconRoute', 'done', '✓ 2. Optimal Pipeline Executed');
@@ -2031,9 +2102,12 @@
 
       } catch (err) {
         clearInterval(aiTimerInterval);
+        if (err && err.name === 'AbortError') return;
         console.error("Auto-enhance error:", err);
         alert(`Auto-Enhance Notice: ${err.message || 'Worker busy. Please retry.'}`);
         modal.classList.add('hidden');
+      } finally {
+        isAutoEnhanceBusy = false;
       }
     }
 
@@ -2064,13 +2138,8 @@
       const sendB64 = c.toDataURL('image/jpeg', 0.95);
 
       try {
-        const res = await fetch('/api/ai/background-remove', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: sendB64 })
-        });
-        const data = await res.json();
-        if (!res.ok || data.status !== 'completed' || !data.image) {
+        const { data } = await safeFetchJsonWithRetry('/api/ai/background-remove', { image: sendB64 });
+        if (data.status !== 'completed' || !data.image) {
           throw new Error(data.error || 'Background removal failed');
         }
 
@@ -2125,13 +2194,8 @@
       const sendB64 = c.toDataURL('image/jpeg', 0.95);
 
       try {
-        const res = await fetch('/api/ai/deblur', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: sendB64, strength: 1.1 })
-        });
-        const data = await res.json();
-        if (!res.ok || data.status !== 'completed' || !data.image) throw new Error(data.error || 'Deblur failed');
+        const { data } = await safeFetchJsonWithRetry('/api/ai/deblur', { image: sendB64, strength: 1.1 });
+        if (data.status !== 'completed' || !data.image) throw new Error(data.error || 'Deblur failed');
 
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -2180,13 +2244,8 @@
       const sendB64 = c.toDataURL('image/jpeg', 0.95);
 
       try {
-        const res = await fetch('/api/ai/lowlight', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: sendB64, gamma: 1.35 })
-        });
-        const data = await res.json();
-        if (!res.ok || data.status !== 'completed' || !data.image) throw new Error(data.error || 'Low light failed');
+        const { data } = await safeFetchJsonWithRetry('/api/ai/lowlight', { image: sendB64, gamma: 1.35 });
+        if (data.status !== 'completed' || !data.image) throw new Error(data.error || 'Low light failed');
 
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -2235,13 +2294,8 @@
       const sendB64 = c.toDataURL('image/jpeg', 0.95);
 
       try {
-        const res = await fetch('/api/ai/denoise', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: sendB64, h_luminance: 7.5 })
-        });
-        const data = await res.json();
-        if (!res.ok || data.status !== 'completed' || !data.image) throw new Error(data.error || 'Denoise failed');
+        const { data } = await safeFetchJsonWithRetry('/api/ai/denoise', { image: sendB64, h_luminance: 7.5 });
+        if (data.status !== 'completed' || !data.image) throw new Error(data.error || 'Denoise failed');
 
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -2282,13 +2336,8 @@
       const sendB64 = c.toDataURL('image/jpeg', 0.90);
 
       try {
-        const res = await fetch('/api/ai/analyze', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: sendB64 })
-        });
-        const data = await res.json();
-        if (!res.ok || data.status !== 'completed') throw new Error(data.error || 'Analysis failed');
+        const { data } = await safeFetchJsonWithRetry('/api/ai/analyze', { image: sendB64 });
+        if (data.status !== 'completed') throw new Error(data.error || 'Analysis failed');
 
         const a = data.analysis;
         const problems = (a.detected_problems && a.detected_problems.length > 0) ? a.detected_problems.join(', ') : 'None (High Quality Input)';
@@ -2332,13 +2381,8 @@
       const sendB64 = c.toDataURL('image/jpeg', 0.95);
 
       try {
-        const res = await fetch('/api/ai/deblock', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: sendB64, strength: 1.0 })
-        });
-        const data = await res.json();
-        if (!res.ok || data.status !== 'completed' || !data.image) throw new Error(data.error || 'Deblock failed');
+        const { data } = await safeFetchJsonWithRetry('/api/ai/deblock', { image: sendB64, strength: 1.0 });
+        if (data.status !== 'completed' || !data.image) throw new Error(data.error || 'Deblock failed');
 
         const img = new Image();
         img.crossOrigin = 'anonymous';
@@ -2379,13 +2423,8 @@
       const sendB64 = c.toDataURL('image/jpeg', 0.95);
 
       try {
-        const res = await fetch('/api/ai/compress', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ image: sendB64, quality: 80, format: 'WEBP' })
-        });
-        const data = await res.json();
-        if (!res.ok || data.status !== 'completed' || !data.image) throw new Error(data.error || 'Compression failed');
+        const { data } = await safeFetchJsonWithRetry('/api/ai/compress', { image: sendB64, quality: 80, format: 'WEBP' });
+        if (data.status !== 'completed' || !data.image) throw new Error(data.error || 'Compression failed');
 
         const m = data.metrics || {};
         alert(`🗜️ Smart Image Compression Summary:
@@ -2417,16 +2456,18 @@
         return;
       }
       alert("📁 Batch Photo Enhancement: Upload multiple photos through file picker or drag & drop. Each photo will be processed through the Autonomous Auto-Enhance Pipeline sequentially!");
-      const fileInput = document.getElementById('fileInput');
+      const fileInput = document.getElementById('fileUpload');
       if (fileInput) fileInput.click();
     }
 
-    // Telemetry Poller
+    // Telemetry Poller (120s interval to prevent Cloudflare 429 rate limits)
     async function fetchGPUClusterTelemetry() {
       try {
         const res = await fetch('/api/gpu/capacity');
         if (!res.ok) return;
-        const data = await res.json();
+        const txt = await res.text();
+        if (!txt) return;
+        const data = JSON.parse(txt);
         const pill = document.getElementById('gpuCapacityPill');
         const text = document.getElementById('gpuStatusText');
         if (pill && text) {
@@ -2439,7 +2480,7 @@
       }
     }
     fetchGPUClusterTelemetry();
-    setInterval(fetchGPUClusterTelemetry, 15000);
+    setInterval(fetchGPUClusterTelemetry, 120000);
 
     // =============================================================
     // STUDIO PRESETS & BACKGROUND BOKEH PIPELINE
@@ -2677,31 +2718,33 @@
 
       try {
         let sendB64 = currentWorkingBase64;
-        if (!sendB64 || !sendB64.startsWith('data:image/')) {
+        const ow = originalImageObj.naturalWidth || 800;
+        const oh = originalImageObj.naturalHeight || 600;
+        const maxDim = 1080;
+        if (!sendB64 || !sendB64.startsWith('data:image/') || ow > maxDim || oh > maxDim) {
+          let sw = ow, sh = oh;
+          if (ow > maxDim || oh > maxDim) {
+            if (ow > oh) { sw = maxDim; sh = Math.max(10, Math.round((oh * maxDim) / ow)); }
+            else { sh = maxDim; sw = Math.max(10, Math.round((ow * maxDim) / oh)); }
+          }
           const c = document.createElement('canvas');
-          c.width = originalImageObj.naturalWidth;
-          c.height = originalImageObj.naturalHeight;
-          c.getContext('2d').drawImage(originalImageObj, 0, 0);
-          sendB64 = c.toDataURL('image/jpeg', 0.95);
+          c.width = sw;
+          c.height = sh;
+          c.getContext('2d').drawImage(originalImageObj, 0, 0, sw, sh);
+          sendB64 = c.toDataURL('image/jpeg', 0.94);
         }
 
-        const res = await fetch('/api/ai/beauty/filter', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            image: sendB64,
-            smooth: gpuBeautyState.smooth,
-            whiten: gpuBeautyState.whiten,
-            slimming: gpuBeautyState.slimming,
-            eye_enlarge: gpuBeautyState.eye_enlarge,
-            tone_balance: gpuBeautyState.tone_balance,
-            filter: '',
-            style: selectedAestheticStyle,
-            intensity: 0
-          })
+        const { data } = await safeFetchJsonWithRetry('/api/ai/beauty/filter', {
+          image: sendB64,
+          smooth: gpuBeautyState.smooth,
+          whiten: gpuBeautyState.whiten,
+          slimming: gpuBeautyState.slimming,
+          eye_enlarge: gpuBeautyState.eye_enlarge,
+          tone_balance: gpuBeautyState.tone_balance,
+          filter: '',
+          style: selectedAestheticStyle,
+          intensity: 0
         });
-
-        const data = await res.json();
         if (data.status === 'completed' && data.image) {
           const img = new Image();
           img.crossOrigin = 'anonymous';
@@ -2737,31 +2780,33 @@
 
       try {
         let sendB64 = currentWorkingBase64;
-        if (!sendB64 || !sendB64.startsWith('data:image/')) {
+        const ow = originalImageObj.naturalWidth || 800;
+        const oh = originalImageObj.naturalHeight || 600;
+        const maxDim = 1080;
+        if (!sendB64 || !sendB64.startsWith('data:image/') || ow > maxDim || oh > maxDim) {
+          let sw = ow, sh = oh;
+          if (ow > maxDim || oh > maxDim) {
+            if (ow > oh) { sw = maxDim; sh = Math.max(10, Math.round((oh * maxDim) / ow)); }
+            else { sh = maxDim; sw = Math.max(10, Math.round((ow * maxDim) / oh)); }
+          }
           const c = document.createElement('canvas');
-          c.width = originalImageObj.naturalWidth;
-          c.height = originalImageObj.naturalHeight;
-          c.getContext('2d').drawImage(originalImageObj, 0, 0);
-          sendB64 = c.toDataURL('image/jpeg', 0.95);
+          c.width = sw;
+          c.height = sh;
+          c.getContext('2d').drawImage(originalImageObj, 0, 0, sw, sh);
+          sendB64 = c.toDataURL('image/jpeg', 0.94);
         }
 
-        const res = await fetch('/api/ai/beauty/filter', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            image: sendB64,
-            smooth: gpuBeautyState.smooth,
-            whiten: gpuBeautyState.whiten,
-            slimming: gpuBeautyState.slimming,
-            eye_enlarge: gpuBeautyState.eye_enlarge,
-            tone_balance: gpuBeautyState.tone_balance,
-            filter: selectedAdaptiveFilter,
-            style: selectedAestheticStyle,
-            intensity: selectedFilterIntensity
-          })
+        const { data } = await safeFetchJsonWithRetry('/api/ai/beauty/filter', {
+          image: sendB64,
+          smooth: gpuBeautyState.smooth,
+          whiten: gpuBeautyState.whiten,
+          slimming: gpuBeautyState.slimming,
+          eye_enlarge: gpuBeautyState.eye_enlarge,
+          tone_balance: gpuBeautyState.tone_balance,
+          filter: selectedAdaptiveFilter,
+          style: selectedAestheticStyle,
+          intensity: selectedFilterIntensity
         });
-
-        const data = await res.json();
         if (data.status === 'completed' && data.image) {
           const img = new Image();
           img.crossOrigin = 'anonymous';
@@ -2851,8 +2896,12 @@
       const ext = fmt === 'png' ? 'png' : (fmt === 'webp' ? 'webp' : (fmt === 'pdf' ? 'pdf' : (fmt === 'bmp' ? 'bmp' : 'jpg')));
       const a = document.createElement('a');
 
+      const enhancedImgEl = document.getElementById('imgEnhanced');
+      const activeCssFilter = (enhancedImgEl && enhancedImgEl.style.filter && enhancedImgEl.style.filter !== 'none')
+        ? enhancedImgEl.style.filter
+        : (liveFilterParams.filterCss && liveFilterParams.filterCss !== 'none' ? liveFilterParams.filterCss : '');
       const bokeh = liveFilterParams.bokehBlur || 0;
-      const hasFilter = liveFilterParams.filterCss && liveFilterParams.filterCss !== 'none';
+      const hasFilter = Boolean(activeCssFilter && activeCssFilter !== 'none');
 
       // 1. Printable PDF Document Export
       if (fmt === 'pdf') {
@@ -2885,8 +2934,10 @@
         }
       }
 
-      // 2. Direct high-speed download if format matches and no custom filters are active
-      if (bokeh === 0 && !hasFilter && aiEnhancedImageObj && aiEnhancedImageObj.src && (fmt === 'png' || fmt === 'jpg' || fmt === 'webp')) {
+      const mimeType = fmt === 'png' ? 'image/png' : (fmt === 'webp' ? 'image/webp' : (fmt === 'bmp' ? 'image/bmp' : 'image/jpeg'));
+
+      // 2. Direct high-speed download only if requested MIME matches exact source MIME and no custom filters are active
+      if (bokeh === 0 && !hasFilter && aiEnhancedImageObj && aiEnhancedImageObj.src && aiEnhancedImageObj.src.startsWith(`data:${mimeType}`)) {
         a.href = aiEnhancedImageObj.src;
         a.download = `Enhanced_Photo_${Date.now()}.${ext}`;
         document.body.appendChild(a);
@@ -2905,7 +2956,7 @@
 
       if (bokeh > 0) {
         ctx.save();
-        ctx.filter = `blur(${bokeh * 2}px) ${hasFilter ? liveFilterParams.filterCss : ''}`;
+        ctx.filter = `blur(${bokeh * 2}px) ${hasFilter ? activeCssFilter : ''}`;
         ctx.drawImage(activeImg, 0, 0, w, h);
         ctx.restore();
 
@@ -2913,7 +2964,7 @@
         fgCanvas.width = w;
         fgCanvas.height = h;
         const fgCtx = fgCanvas.getContext('2d');
-        if (hasFilter) fgCtx.filter = liveFilterParams.filterCss;
+        if (hasFilter) fgCtx.filter = activeCssFilter;
         fgCtx.drawImage(activeImg, 0, 0, w, h);
 
         fgCtx.globalCompositeOperation = 'destination-in';
@@ -2926,11 +2977,10 @@
 
         ctx.drawImage(fgCanvas, 0, 0);
       } else {
-        if (hasFilter) ctx.filter = liveFilterParams.filterCss;
+        if (hasFilter) ctx.filter = activeCssFilter;
         ctx.drawImage(activeImg, 0, 0, w, h);
       }
 
-      const mimeType = fmt === 'png' ? 'image/png' : (fmt === 'webp' ? 'image/webp' : (fmt === 'bmp' ? 'image/bmp' : 'image/jpeg'));
       a.href = c.toDataURL(mimeType, 0.98);
       a.download = `Enhanced_Photo_${Date.now()}.${ext}`;
       document.body.appendChild(a);
@@ -2960,7 +3010,7 @@
     }
 
     // 1-Tap Built-in Demo Samples
-    function loadSamplePhoto(type) {
+    function loadSamplePhoto(type, skipAutoTrigger = false) {
       aiEnhancedImageObj = null;
       isAIActive = false;
       document.getElementById('aiActiveBadge').classList.add('hidden');
@@ -3045,12 +3095,12 @@
         ctx.fillRect(100, 100, 520, 520);
       }
 
-      loadBase64Image(canvas.toDataURL('image/jpeg', 0.92));
+      loadBase64Image(canvas.toDataURL('image/jpeg', 0.92), skipAutoTrigger);
     }
 
-    // Default Load on Startup
+    // Default Load on Startup (shows ready workspace immediately; runs backend pipeline as soon as user selects/drops photo)
     window.addEventListener('DOMContentLoaded', () => {
-      loadSamplePhoto('portrait');
+      loadSamplePhoto('portrait', true);
     });
   </script>
 

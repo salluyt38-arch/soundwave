@@ -58,8 +58,8 @@ class AdvancedLightingEngine:
         rb_ratio = mean_r / max(1.0, mean_b)
         est_kelvin = 5500.0 * (1.0 / max(0.5, rb_ratio))
 
-        under_exp = mean_lum < 75.0 or (shadow_pct > 18.0 and highlight_pct < 2.0)
-        over_exp = mean_lum > 180.0 or highlight_pct > 12.0
+        under_exp = mean_lum < 68.0 or (shadow_pct > 20.0 and highlight_pct < 2.0)
+        over_exp = mean_lum > 210.0 or highlight_pct > 18.0
         hdr = dr_stops > 7.0 or (shadow_pct > 10.0 and highlight_pct > 8.0)
 
         return LightingAnalysis(
@@ -99,9 +99,9 @@ class AdvancedLightingEngine:
             mean_b = max(1.0, float(np.mean(b)))
             gray_target = (mean_r + mean_g + mean_b) / 3.0
 
-            # Subtle correction only (max 12% shift to protect golden hour / warm moods)
-            scale_r = 1.0 + np.clip((gray_target / mean_r) - 1.0, -0.12, 0.12)
-            scale_b = 1.0 + np.clip((gray_target / mean_b) - 1.0, -0.12, 0.12)
+            # Subtle white balance calibration (max 5% shift to preserve authentic warm skin tones)
+            scale_r = 1.0 + np.clip((gray_target / mean_r) - 1.0, -0.05, 0.05)
+            scale_b = 1.0 + np.clip((gray_target / mean_b) - 1.0, -0.05, 0.05)
 
             arr[:, :, 0] = np.clip(arr[:, :, 0] * scale_r, 0.0, 255.0)
             arr[:, :, 2] = np.clip(arr[:, :, 2] * scale_b, 0.0, 255.0)
@@ -143,8 +143,8 @@ class AdvancedLightingEngine:
             sh_weight = (sh_strength / 100.0) * 0.30
             # Identify deep shadow zone (< 0.40)
             sh_mask = np.clip((0.40 - luma) / 0.40, 0.0, 1.0)[:, :, np.newaxis]
-            shadow_boost = np.sqrt(norm) * 0.25
-            norm = norm + shadow_boost * (sh_mask * sh_weight)
+            shadow_boost = np.sqrt(np.maximum(0.0, norm)) * 0.25
+            norm = np.clip(norm + shadow_boost * (sh_mask * sh_weight), 0.0, 1.0)
 
         # 5. HDR Tone Mapping (Filmic S-Curve)
         if hdr_tone_map or analysis.high_dynamic_range:

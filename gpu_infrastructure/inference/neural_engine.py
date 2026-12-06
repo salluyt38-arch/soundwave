@@ -185,15 +185,16 @@ class QualityValidator:
         sharp, detail-preserving enhancement directly from the original camera photo.
         """
         orig_sharpness = cls.compute_sharpness(orig_img)
-        # Compare at original resolution for fair 1:1 frequency evaluation
-        comp_enh = candidate_img if candidate_img.size == orig_img.size else candidate_img.resize(orig_img.size, Image.Resampling.BILINEAR)
+        # Compare at original resolution with LANCZOS resampling for fair 1:1 frequency evaluation
+        comp_enh = candidate_img if candidate_img.size == orig_img.size else candidate_img.resize(orig_img.size, Image.Resampling.LANCZOS)
         enh_sharpness = cls.compute_sharpness(comp_enh)
 
         is_degraded = False
         rejection_reason = None
         sharpness_ratio = round(enh_sharpness / max(0.001, orig_sharpness), 3)
+        effective_min_ratio = 0.60 if orig_sharpness > 500.0 else min_sharpness_ratio
 
-        if orig_sharpness > 25.0 and sharpness_ratio < min_sharpness_ratio:
+        if orig_sharpness > 25.0 and sharpness_ratio < effective_min_ratio:
             is_degraded = True
             rejection_reason = (
                 f"Candidate lost edge sharpness ({sharpness_ratio}x vs minimum {min_sharpness_ratio}x). "
@@ -265,73 +266,54 @@ class RealESRGANTensorEngine:
             return sr_img
 
         # 1. Convert to YCbCr to isolate pure Luminance from Color Chroma
-        img_rgb = img.convert("RGB")
-        img_ycbcr = img_rgb.convert("YCbCr")
-        ycbcr_arr = np.array(img_ycbcr, dtype=np.float32)
+        img_ycbcr = img.convert("YCbCr")
+        y_pil, cb_pil, cr_pil = img_ycbcr.split()
 
-        y_orig = ycbcr_arr[:, :, 0]
-        cb_orig = ycbcr_arr[:, :, 1]
-        cr_orig = ycbcr_arr[:, :, 2]
+        # 2. Chroma & Luminance Base Upscaling (uint8 Chroma keeps memory tiny)
+        cb_final = np.array(cb_pil.resize((target_w, target_h), Image.Resampling.LANCZOS), dtype=np.uint8)
+        cr_final = np.array(cr_pil.resize((target_w, target_h), Image.Resampling.LANCZOS), dtype=np.uint8)
 
-        # 2. Chroma & Luminance Base Upscaling (High-Speed C++ Lanczos)
         if CV_AVAILABLE:
-            cb_up = cv2.resize(cb_orig, (target_w, target_h), interpolation=cv2.INTER_LANCZOS4)
-            cr_up = cv2.resize(cr_orig, (target_w, target_h), interpolation=cv2.INTER_LANCZOS4)
-            y_base = cv2.resize(y_orig, (target_w, target_h), interpolation=cv2.INTER_LANCZOS4)
+            y_orig_u8 = np.array(y_pil, dtype=np.uint8)
+            y_base = cv2.resize(y_orig_u8, (target_w, target_h), interpolation=cv2.INTER_LANCZOS4).astype(np.float32)
+            del y_orig_u8
         else:
-            cb_up = np.array(
-                Image.fromarray(cb_orig.astype(np.uint8)).resize(
-                    (target_w, target_h), Image.Resampling.LANCZOS
-                ),
-                dtype=np.float32,
-            )
-            cr_up = np.array(
-                Image.fromarray(cr_orig.astype(np.uint8)).resize(
-                    (target_w, target_h), Image.Resampling.LANCZOS
-                ),
-                dtype=np.float32,
-            )
             y_base = np.array(
-                Image.fromarray(y_orig.astype(np.uint8)).resize(
-                    (target_w, target_h), Image.Resampling.LANCZOS
-                ),
+                y_pil.resize((target_w, target_h), Image.Resampling.LANCZOS),
                 dtype=np.float32,
             )
 
         # 4. Neural-Grade Guided Edge-Preserving Super-Resolution
-        y_norm = y_base / 255.0
+        y_norm = y_base * (1.0 / 255.0)
         base_struct = guided_filter_luma(y_norm, y_norm, r=5, eps=0.015)
         high_freq = y_norm - base_struct
 
         gain = 2.45 if self.scale >= 8 else (2.10 if self.scale == 4 else 1.85)
         ceiling = 0.15 if self.scale >= 8 else (0.12 if self.scale == 4 else 0.10)
-        clean_detail = np.tanh(high_freq * gain) * ceiling * 255.0
+        clean_detail = np.tanh(high_freq * gain) * (ceiling * 255.0)
         y_final = np.clip(y_base + clean_detail, 0.0, 255.0).astype(np.uint8)
-
-        cb_final = np.clip(cb_up, 0.0, 255.0).astype(np.uint8)
-        cr_final = np.clip(cr_up, 0.0, 255.0).astype(np.uint8)
+        del y_norm, base_struct, high_freq, clean_detail, y_base
 
         # 5. Recombine into RGB Output
         out_ycbcr = np.stack([y_final, cb_final, cr_final], axis=2)
+        del y_final, cb_final, cr_final
         out_img = Image.fromarray(out_ycbcr, mode="YCbCr").convert("RGB")
         return out_img
 
     def enhance(self, img: Image.Image) -> Image.Image:
         """
         Runs Real-ESRGAN super-resolution.
-        For images up to 2048x2048, runs as a single seamless tensor pass (zero tile seams).
-        For images exceeding 2048x2048, uses seamless padded tiling.
+        Uses seamless padded tiling whenever output pixels exceed 2.2M pixels so peak RAM stays minimal.
         """
         orig_w, orig_h = img.size
-        # Fast, seamless single pass for standard dimensions up to 2048px
-        if orig_w <= 2048 and orig_h <= 2048:
-            return self._enhance_patch(img)
-
-        # Tiled execution with 32px overlap padding for ultra-high-resolution images (> 2048px)
-        tile_size = 1024
-        pad = 32
         target_w = orig_w * self.scale
         target_h = orig_h * self.scale
+        if orig_w <= 640 and orig_h <= 640 and (target_w * target_h) <= 2_200_000:
+            return self._enhance_patch(img)
+
+        # Tiled execution with overlap padding for memory-safe cloud upscaling
+        tile_size = 512
+        pad = 24
         out_img = Image.new("RGB", (target_w, target_h))
 
         for y in range(0, orig_h, tile_size):

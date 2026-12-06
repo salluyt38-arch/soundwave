@@ -42,9 +42,18 @@ class AdvancedQualityEngine:
         ow, oh = orig_img.size
         ew, eh = enhanced_img.size
 
-        # Align images to equal resolution for pixel-level mathematical analysis
-        o_res = orig_img.convert("RGB").resize((ew, eh), Image.Resampling.BILINEAR)
-        e_rgb = enhanced_img.convert("RGB")
+        # Cap evaluation canvas to max 768px to prevent massive OOM spikes on 512MB containers
+        # while still capturing accurate PSNR, SSIM, LPIPS, and structural cosine fidelity.
+        eval_max = 768
+        if max(ew, eh) > eval_max:
+            scale_r = eval_max / float(max(ew, eh))
+            comp_w = max(32, int(round(ew * scale_r)))
+            comp_h = max(32, int(round(eh * scale_r)))
+            o_res = orig_img.convert("RGB").resize((comp_w, comp_h), Image.Resampling.BILINEAR)
+            e_rgb = enhanced_img.convert("RGB").resize((comp_w, comp_h), Image.Resampling.BILINEAR)
+        else:
+            o_res = orig_img.convert("RGB").resize((ew, eh), Image.Resampling.BILINEAR)
+            e_rgb = enhanced_img.convert("RGB")
 
         arr_o = np.array(o_res, dtype=np.float32)
         arr_e = np.array(e_rgb, dtype=np.float32)

@@ -68,12 +68,11 @@ class ProfessionalColorEngine:
             styled += (styled - luma[:, :, np.newaxis]) * (1.0 - sat) * 0.12
 
         elif profile == ColorProfile.ZEISS_NATURAL:
-            # 2. ZEISS-inspired Natural: Micro-contrast clarity, crisp 3D pop, clean neutral blues
-            # Micro-contrast S-curve
-            styled = 0.5 + np.sin((styled - 0.5) * np.pi * 0.85) * 0.55
-            # Cool shadow tone & clean specular highlights
-            styled[:, :, 2] += (1.0 - luma) * 0.02
-            styled[:, :, 0] += (luma - 0.5) * 0.02
+            # 2. ZEISS-inspired Natural: Crisp micro-contrast, clean neutral highlights & shadows
+            # Subtle S-curve that preserves highlight headroom and shadow fidelity
+            styled = norm + 0.045 * np.sin((norm - 0.5) * 2.0 * np.pi)
+            styled[:, :, 2] += (1.0 - luma) * 0.015
+            styled[:, :, 0] += (luma - 0.5) * 0.015
 
         elif profile == ColorProfile.LEICA_CONTRAST:
             # 3. Leica-inspired Contrast: Deep velvety shadows, sharp highlight restraint

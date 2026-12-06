@@ -10,9 +10,10 @@ Orchestrates:
   7. Advanced Quality Gate with PSNR, SSIM, LPIPS, and Degradation Rejection.
 """
 
+import gc
 import time
 from typing import Any, Dict, List, Optional, Tuple
-from PIL import Image
+from PIL import Image, ImageEnhance, ImageFilter
 
 from ..model_adapters import (
     BackgroundRemoverAdapter,
@@ -123,12 +124,7 @@ class PipelineOrchestrator:
             current_img, _ = self.colorizer.execute(current_img, saturation=1.15)
             pipeline_log.append("Deep Spectrum B&W Colorizer")
 
-        # Step 7: Optical Bokeh Blur (if requested)
-        if bokeh_radius > 0:
-            current_img, _ = self.bokeh.execute(current_img, radius=bokeh_radius)
-            pipeline_log.append(f"DSLR Background Bokeh Blur ({bokeh_radius}px)")
-
-        # Step 8: Extreme Face Restoration Ensemble (GFPGAN + CodeFormer + RestoreFormer)
+        # Step 7: Extreme Face Restoration Ensemble (GFPGAN + CodeFormer + RestoreFormer)
         face_count = int(analysis.get("face_count", 0))
         if allow_face_restore and face_count > 0:
             current_img, face_met = self.extreme_face.restore_faces(
@@ -140,27 +136,18 @@ class PipelineOrchestrator:
             )
             pipeline_log.append(f"Extreme Face Restoration Ensemble ({face_count} faces restored with CodeFormer Identity Guard)")
 
-        # Step 9: Extreme Super-Resolution (Real-ESRGAN + SwinIR 2x/4x)
-        if target_scale > 1:
-            current_img, sr_met = self.extreme_sr.upscale(
-                current_img,
-                scale=target_scale,
-                model=SuperResModel.ENSEMBLE_SR,
-                detail_recovery=float(detail_recovery),
-            )
-            pipeline_log.append(f"Extreme Super-Resolution ({sr_met['scale']} Real-ESRGAN + SwinIR)")
-
-        # Step 10: Men's, Women's, or Universal Portrait Studio Processing
+        # Step 8: Men's, Women's, or Universal Portrait Studio Processing (Executed natively before SR for 16x speed & low RAM)
         try:
             pp = PortraitProfile(portrait_profile.lower())
         except ValueError:
             pp = PortraitProfile.UNIVERSAL
 
+        effective_clarity = max(10.0, min(100.0, (float(ai_clarity) * 0.55) + (float(sharpness) * 0.45)))
         current_img, p_metrics = self.portrait_studio.process_portrait(
             current_img,
             profile=pp,
             skin_texture_fidelity=float(skin_texture_fidelity),
-            feature_clarity=float(sharpness),
+            feature_clarity=effective_clarity,
             subtle_radiance=25.0 if pp == PortraitProfile.WOMEN else 0.0,
             clothing_recovery=True,
         )
@@ -171,7 +158,7 @@ class PipelineOrchestrator:
         else:
             pipeline_log.append("Universal Natural Portrait (Identity & Micro-Pore Preservation)")
 
-        # Step 11: Professional Colour Science
+        # Step 9: Professional Colour Science
         try:
             cp = ColorProfile(color_profile.lower())
         except ValueError:
@@ -185,6 +172,27 @@ class PipelineOrchestrator:
         )
         pipeline_log.append(f"Professional Colour Science ({cp.name.replace('_', ' ').title()})")
 
+        # Step 10: Optical Bokeh Blur (if requested)
+        if bokeh_radius > 0:
+            current_img, _ = self.bokeh.execute(current_img, radius=bokeh_radius)
+            pipeline_log.append(f"DSLR Background Bokeh Blur ({bokeh_radius}px)")
+
+        # Step 11: Extreme Super-Resolution LAST (Real-ESRGAN + SwinIR 2x/4x with memory-safe ceiling)
+        if target_scale > 1:
+            current_img, sr_met = self.extreme_sr.upscale(
+                current_img,
+                scale=target_scale,
+                model=SuperResModel.ENSEMBLE_SR,
+                detail_recovery=float(detail_recovery),
+                respect_cloud_ceiling=True,
+            )
+            pipeline_log.append(f"Extreme Super-Resolution ({sr_met['scale']} Real-ESRGAN + SwinIR)")
+        elif sharpness > 50:
+            amt = 1.0 + ((float(sharpness) - 50.0) / 50.0) * 0.25
+            current_img = ImageEnhance.Sharpness(current_img).enhance(amt)
+
+        gc.collect()
+
         # Step 12: Degradation Rejection Quality Guard
         duration = round(float(time.time() - start_time), 2)
         final_img, is_degraded, guard_info = QualityValidator.guard_against_degradation(img, current_img)
@@ -193,6 +201,7 @@ class PipelineOrchestrator:
 
         # Step 13: Scientific Quality Evaluation (PSNR, SSIM, LPIPS, Identity)
         benchmarks = self.quality_engine.evaluate(img, final_img, duration_sec=duration)
+        gc.collect()
 
         telemetry = {
             "pipeline_steps": [str(s) for s in pipeline_log],
