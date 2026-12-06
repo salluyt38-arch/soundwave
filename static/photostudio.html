@@ -1914,10 +1914,10 @@
       }
 
       const profiles = {
-        4: { tier: 4, label: `Tier 4 Flagship (${cores} Cores • GPU Max)`, maxInputDim: 1440, gpuStrength: 0.72 },
-        3: { tier: 3, label: `Tier 3 High-Power (${cores} Cores • GPU+)`, maxInputDim: 1200, gpuStrength: 0.58 },
-        2: { tier: 2, label: `Tier 2 Balanced (${cores} Cores)`, maxInputDim: 1024, gpuStrength: 0.45 },
-        1: { tier: 1, label: `Tier 1 Lite (${cores} Cores)`, maxInputDim: 800, gpuStrength: 0.34 }
+        4: { tier: 4, label: `Tier 4 Flagship (${cores} Cores • GPU Max)`, maxInputDim: 1440, gpuStrength: 0.45 },
+        3: { tier: 3, label: `Tier 3 High-Power (${cores} Cores • GPU+)`, maxInputDim: 1200, gpuStrength: 0.38 },
+        2: { tier: 2, label: `Tier 2 Balanced (${cores} Cores)`, maxInputDim: 1024, gpuStrength: 0.30 },
+        1: { tier: 1, label: `Tier 1 Lite (${cores} Cores)`, maxInputDim: 800, gpuStrength: 0.24 }
       };
       window.detectedDeviceProfile = { ...profiles[tier], gpuName };
 
@@ -2650,8 +2650,8 @@
     };
 
     let selectedAestheticStyle = 'neutral';
-    let selectedAdaptiveFilter = 'natural_skin';
-    let selectedFilterIntensity = 80;
+    let selectedAdaptiveFilter = '';
+    let selectedFilterIntensity = 0;
 
     const ADAPTIVE_FILTER_PRESETS = {
       natural_skin: { name: 'Natural Skin', css: 'contrast(1.04) saturate(1.05)' },

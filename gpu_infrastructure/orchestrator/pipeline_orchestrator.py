@@ -103,20 +103,22 @@ class PipelineOrchestrator:
             )
             pipeline_log.append("Advanced Lighting Engine (Photometric Curve & Highlight Shield)")
 
-        # Step 3: JPEG Artifact Deblock (only when blocky/noisy compression artifacts exist — never blur soft bokeh!)
-        if analysis.get("noise_score", 0.0) > 7.5:
-            current_img, _ = self.deblocker.execute(current_img, strength=0.85)
-            pipeline_log.append("SwinIR JPEG Artifact & Ringing Suppression")
+        # Step 3: Clean Chroma & Flat-Zone JPEG Mosquito Noise (removes blotches cleanly without softening edges)
+        if analysis.get("noise_score", 0.0) > 3.5 or noise_reduction_strength > 0:
+            ycbcr_clean = current_img.convert("YCbCr")
+            yc, cbc, crc = ycbcr_clean.split()
+            r_chroma = 1.0 if noise_reduction_strength == 0 else (0.8 + (noise_reduction_strength / 100.0) * 1.4)
+            cbc = cbc.filter(ImageFilter.GaussianBlur(radius=r_chroma))
+            crc = crc.filter(ImageFilter.GaussianBlur(radius=r_chroma))
+            current_img = Image.merge("YCbCr", (yc, cbc, crc)).convert("RGB")
+            if analysis.get("is_noisy", False) or noise_reduction_strength > 20:
+                h_val = 4.5 if noise_reduction_strength == 0 else (noise_reduction_strength / 100.0) * 8.0
+                current_img, _ = self.denoiser.execute(current_img, h_luminance=h_val)
+                pipeline_log.append("Multi-Scale Chroma & Sensor Denoiser")
 
-        # Step 4: Denoise if sensor noise detected or requested
-        if analysis.get("is_noisy", False) or noise_reduction_strength > 0:
-            h_val = 6.0 if noise_reduction_strength == 0 else (noise_reduction_strength / 100.0) * 10.0
-            current_img, _ = self.denoiser.execute(current_img, h_luminance=h_val)
-            pipeline_log.append("Multi-Scale Sensor Denoiser")
-
-        # Step 5: Motion Deblurring if blur detected
+        # Step 4: Optical Deblurring & Haze Clarity if blur detected (gentle so zero JPEG block amplification)
         if analysis.get("is_blurry", False):
-            current_img, _ = self.deblurrer.execute(current_img, strength=1.15)
+            current_img, _ = self.deblurrer.execute(current_img, strength=0.55)
             pipeline_log.append("NAFNet Motion Deblur")
 
         # Step 6: B&W Deep Spectrum Colorizer (if monochrome)
@@ -179,10 +181,9 @@ class PipelineOrchestrator:
         gc.collect()
 
         # Step 11 (FINAL / LAST ENGINE): Maximum-Strength GFPGAN Face Restoration + Whole-Image HD Clarity Finish
-        # Running GFPGAN & final micro-clarity AT THE VERY END guarantees eyes, eyelashes, beard, and micro-details
-        # are restored at full upscaled resolution and NEVER blurred out by earlier stages.
-        face_count = int(analysis.get("face_count", 0))
-        if allow_face_restore and (face_count > 0 or pp in (PortraitProfile.MEN, PortraitProfile.WOMEN)):
+        # Always run ExtremeFaceRestorer check directly at upscaled resolution (never gated on brittle cascade count).
+        # If 0 faces exist (e.g. scenery/objects), it bypasses untouched in milliseconds.
+        if allow_face_restore:
             current_img, face_met = self.extreme_face.restore_faces(
                 current_img,
                 model_type=FaceRestoreModel.AUTO_ENSEMBLE,
@@ -190,14 +191,14 @@ class PipelineOrchestrator:
                 identity_weight=float(identity_preservation),
                 adaptive_strength=False,
             )
-            processed_faces = face_met.get("faces_processed", face_count)
-            pipeline_log.append(f"GFPGAN Final High-Clarity Restoration ({processed_faces} faces polished last)")
+            processed_faces = face_met.get("faces_processed", 0)
+            if processed_faces > 0:
+                pipeline_log.append(f"GFPGAN Final High-Clarity Restoration ({processed_faces} faces polished last)")
 
         # Final High-Definition Micro-Clarity & Edge Crispness Pass across whole photo
-        sharp_pct = int(75 + (effective_clarity / 100.0) * 45)
-        current_img = current_img.filter(ImageFilter.UnsharpMask(radius=1.0, percent=sharp_pct, threshold=2))
-        if ai_clarity >= 75:
-            current_img = ImageEnhance.Contrast(current_img).enhance(1.02 + ((ai_clarity - 75) / 25.0) * 0.025)
+        # threshold=4 protects smooth skin/sky gradients from JPEG block ringing while crisping real edges
+        sharp_pct = int(75 + (effective_clarity / 100.0) * 40)
+        current_img = current_img.filter(ImageFilter.UnsharpMask(radius=1.0, percent=sharp_pct, threshold=4))
         pipeline_log.append("Final HD Clarity & Micro-Edge Polish")
 
         gc.collect()

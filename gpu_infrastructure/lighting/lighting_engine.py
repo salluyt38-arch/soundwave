@@ -48,8 +48,9 @@ class AdvancedLightingEngine:
         shadow_pct = float(np.sum(luma < 30.0) / total_px * 100.0)
         highlight_pct = float(np.sum(luma > 235.0) / total_px * 100.0)
 
-        # Dynamic range estimation in stops
+        # Dynamic range & genuine underexposure check: only flag underexposed if bright regions (p90) are also dark!
         p1 = max(1.0, float(np.percentile(luma, 1)))
+        p90 = float(np.percentile(luma, 90))
         p99 = max(1.0, float(np.percentile(luma, 99)))
         dr_stops = float(np.log2(p99 / p1)) if p99 > p1 else 1.0
 
@@ -58,9 +59,9 @@ class AdvancedLightingEngine:
         rb_ratio = mean_r / max(1.0, mean_b)
         est_kelvin = 5500.0 * (1.0 / max(0.5, rb_ratio))
 
-        under_exp = mean_lum < 68.0 or (shadow_pct > 20.0 and highlight_pct < 2.0)
-        over_exp = mean_lum > 210.0 or highlight_pct > 18.0
-        hdr = dr_stops > 7.0 or (shadow_pct > 10.0 and highlight_pct > 8.0)
+        under_exp = mean_lum < 58.0 and p90 < 120.0
+        over_exp = mean_lum > 215.0 or highlight_pct > 20.0
+        hdr = dr_stops > 7.5 or (shadow_pct > 18.0 and highlight_pct > 12.0)
 
         return LightingAnalysis(
             mean_luminance=round(mean_lum, 2),
@@ -91,20 +92,21 @@ class AdvancedLightingEngine:
         analysis = self.analyze_lighting(img)
         arr = np.array(img.convert("RGB"), dtype=np.float32)
 
-        # 1. Chromatic White Balance (Gray-World Retinex)
+        # 1. Chromatic White Balance: Disabled unless severe unnatural color cast (>35% R/B skew)
+        # Prevents blue shirts or green foliage from turning faces orange/magenta!
         if white_balance_auto:
             r, g, b = arr[:, :, 0], arr[:, :, 1], arr[:, :, 2]
             mean_r = max(1.0, float(np.mean(r)))
             mean_g = max(1.0, float(np.mean(g)))
             mean_b = max(1.0, float(np.mean(b)))
-            gray_target = (mean_r + mean_g + mean_b) / 3.0
-
-            # Subtle white balance calibration (max 5% shift to preserve authentic warm skin tones)
-            scale_r = 1.0 + np.clip((gray_target / mean_r) - 1.0, -0.05, 0.05)
-            scale_b = 1.0 + np.clip((gray_target / mean_b) - 1.0, -0.05, 0.05)
-
-            arr[:, :, 0] = np.clip(arr[:, :, 0] * scale_r, 0.0, 255.0)
-            arr[:, :, 2] = np.clip(arr[:, :, 2] * scale_b, 0.0, 255.0)
+            max_chan = max(mean_r, mean_g, mean_b)
+            min_chan = min(mean_r, mean_g, mean_b)
+            if (max_chan / max(1.0, min_chan)) > 1.45:
+                gray_target = (mean_r + mean_g + mean_b) / 3.0
+                scale_r = 1.0 + np.clip((gray_target / mean_r) - 1.0, -0.04, 0.04)
+                scale_b = 1.0 + np.clip((gray_target / mean_b) - 1.0, -0.04, 0.04)
+                arr[:, :, 0] = np.clip(arr[:, :, 0] * scale_r, 0.0, 255.0)
+                arr[:, :, 2] = np.clip(arr[:, :, 2] * scale_b, 0.0, 255.0)
 
         # 2. Exposure & Dynamic Curve Calibration
         norm = arr / 255.0

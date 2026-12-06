@@ -126,24 +126,19 @@ class ExtremeSuperResolutionEngine:
     ) -> Image.Image:
         """
         Swin Transformer-inspired restorative reconstruction.
-        Suppresses ringing and JPEG block boundaries with minimal peak RAM.
+        Cleans JPEG color/flat noise without erasing fine skin/hair detail.
         """
-        # Smooth pre-suppression at native size first (16x faster & 16x smaller RAM than post-upscale)
-        suppress_weight = (artifact_suppression / 100.0) * 0.35
         work_img = img.convert("RGB")
         try:
-            from scipy import ndimage
-            arr = np.array(work_img, dtype=np.float32)
-            low_freq = ndimage.gaussian_filter(arr, sigma=(1.2, 1.2, 0))
-            hf = arr - low_freq
-            threshold = 6.0 * suppress_weight
-            np.multiply(hf, np.where(np.abs(hf) < threshold, 0.0, 1.12), out=hf)
-            low_freq += hf
-            np.clip(low_freq, 0.0, 255.0, out=low_freq)
-            cleaned = Image.fromarray(low_freq.astype(np.uint8))
-            del arr, low_freq, hf
-            up_img = cleaned.resize((target_w, target_h), Image.Resampling.LANCZOS)
-            up_img = up_img.filter(ImageFilter.UnsharpMask(radius=1.0, percent=110, threshold=1))
+            # Clean chroma noise gently in YCbCr while boosting fine luminance edges
+            ycbcr = work_img.convert("YCbCr")
+            y, cb, cr = ycbcr.split()
+            from PIL import ImageFilter as _IF
+            cb = cb.filter(_IF.GaussianBlur(radius=0.8))
+            cr = cr.filter(_IF.GaussianBlur(radius=0.8))
+            clean_ycbcr = Image.merge("YCbCr", (y, cb, cr)).convert("RGB")
+            up_img = clean_ycbcr.resize((target_w, target_h), Image.Resampling.LANCZOS)
+            up_img = up_img.filter(ImageFilter.UnsharpMask(radius=1.1, percent=125, threshold=2))
             return up_img
-        except ImportError:
+        except Exception:
             return work_img.resize((target_w, target_h), Image.Resampling.LANCZOS)

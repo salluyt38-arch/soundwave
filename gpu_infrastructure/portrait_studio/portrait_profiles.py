@@ -77,48 +77,46 @@ class PortraitStudioEngine:
         # 1. PROFILE: MEN'S PORTRAIT STUDIO
         # =====================================================================
         if profile == PortraitProfile.MEN:
-            # A. Beard & Moustache Detail Preservation (High micro-contrast on facial hair)
-            beard_boost = high_freq * (1.0 + 0.65 * clarity_factor)
+            # A. Beard & Moustache Detail Clarity
+            beard_boost = high_freq * (1.0 + 0.55 * clarity_factor)
             processed = np.where(pres_mask_f > 0.3, base_band + beard_boost, processed)
 
             # B. Hair Strand & Clothing Texture Recovery
             if clothing_recovery:
-                # Non-skin, non-face background and clothing enhancement
                 clothing_mask = 1.0 - np.clip(skin_mask_f + pres_mask_f, 0.0, 1.0)
-                clothing_texture = high_freq * (1.0 + 0.50 * clarity_factor)
-                processed = processed + clothing_texture * clothing_mask * 0.40
+                clothing_texture = high_freq * (1.0 + 0.45 * clarity_factor)
+                processed = processed + clothing_texture * clothing_mask * 0.35
 
-            # C. Natural Skin Texture (Retains 85-95% natural pores; zero plastic blur)
-            smooth_amount = (1.0 - fidelity_factor) * 0.35
-            skin_smooth = base_band * smooth_amount + rgb_arr * (1.0 - smooth_amount)
-            processed = processed * (1.0 - skin_mask_f) + skin_smooth * skin_mask_f
+            # C. Authentic Skin Micro-Clarity (Retains 95%+ natural pores; zero portrait airbrush blur)
+            micro_sharp = base_band + high_freq * (1.0 + 0.15 * clarity_factor)
+            processed = processed * (1.0 - skin_mask_f * 0.35) + micro_sharp * (skin_mask_f * 0.35)
 
-            # D. Matte Finish (Reduces harsh shine on forehead/nose)
+            # D. Matte Finish (Mitigates harsh specular glare on forehead/nose)
             lum = (0.299 * processed[:, :, 0] + 0.587 * processed[:, :, 1] + 0.114 * processed[:, :, 2])
-            high_spec = np.clip((lum - 215.0) / 40.0, 0.0, 1.0)[:, :, np.newaxis] * skin_mask_f
-            processed -= high_spec * 14.0
+            high_spec = np.clip((lum - 222.0) / 33.0, 0.0, 1.0)[:, :, np.newaxis] * skin_mask_f
+            processed -= high_spec * 10.0
 
         # =====================================================================
         # 2. PROFILE: WOMEN'S PORTRAIT STUDIO
         # =====================================================================
         elif profile == PortraitProfile.WOMEN:
             # A. Eyelashes, Eyebrows & Iris Catchlights Sharpness
-            eye_boost = high_freq * (1.0 + 0.75 * clarity_factor)
+            eye_boost = high_freq * (1.0 + 0.60 * clarity_factor)
             processed = np.where(pres_mask_f > 0.3, base_band + eye_boost, processed)
 
-            # B. Natural Complexion & Subtle Radiance Lift
+            # B. Subtle Natural Complexion Luminosity (Never washes out)
             if radiance_factor > 0.0:
                 luma = (0.299 * processed[:, :, 0] + 0.587 * processed[:, :, 1] + 0.114 * processed[:, :, 2]) / 255.0
-                lift = np.sin(luma * np.pi) * (radiance_factor * 18.0)
+                lift = np.sin(luma * np.pi) * (radiance_factor * 10.0)
                 processed += lift[:, :, np.newaxis] * skin_mask_f
 
-            # C. Natural Skin Smoothing while keeping 75-85% micro-pores
-            smooth_amount = (1.0 - fidelity_factor) * 0.45
-            skin_smooth = base_band * smooth_amount + rgb_arr * (1.0 - smooth_amount)
-            processed = processed * (1.0 - skin_mask_f) + skin_smooth * skin_mask_f
+            # C. Keep 92%+ Natural Pores (Gentle smoothing only if fidelity slider lowered)
+            smooth_amount = max(0.0, (0.85 - fidelity_factor) * 0.25)
+            if smooth_amount > 0.01:
+                skin_smooth = base_band * smooth_amount + rgb_arr * (1.0 - smooth_amount)
+                processed = processed * (1.0 - skin_mask_f) + skin_smooth * skin_mask_f
 
-            # D. Lip Vermilion & Natural Makeup Definition
-            # Subtle saturation lift on lips
+            # D. Lip Vermilion Definition
             for geo in analysis.faces:
                 if geo.mouth_box:
                     mx, my, mw, mh = geo.mouth_box
@@ -126,21 +124,15 @@ class PortraitStudioEngine:
                     x1, x2 = max(0, mx), min(w, mx + mw)
                     if y2 > y1 and x2 > x1:
                         mouth_patch = processed[y1:y2, x1:x2]
-                        # Boost red chrominance gently
-                        mouth_patch[:, :, 0] = np.clip(mouth_patch[:, :, 0] * 1.05, 0.0, 255.0)
+                        mouth_patch[:, :, 0] = np.clip(mouth_patch[:, :, 0] * 1.04, 0.0, 255.0)
 
         # =====================================================================
         # 3. PROFILE: UNIVERSAL NATURAL PORTRAIT
         # =====================================================================
         else:
-            # A. True Identity Preservation: Pure texture restoration
+            # A. True Identity & Whole-Frame Clarity: Sharpens details without ANY portrait smoothing blur
             eye_hair_boost = high_freq * (1.0 + 0.45 * clarity_factor)
-            processed = np.where(pres_mask_f > 0.3, base_band + eye_hair_boost, processed)
-
-            # B. Faithful Skin Pores (90%+ retention)
-            smooth_amount = (1.0 - fidelity_factor) * 0.25
-            skin_smooth = base_band * smooth_amount + rgb_arr * (1.0 - smooth_amount)
-            processed = processed * (1.0 - skin_mask_f) + skin_smooth * skin_mask_f
+            processed = np.where(pres_mask_f > 0.25, base_band + eye_hair_boost, processed + high_freq * (0.20 * clarity_factor))
 
         out_arr = np.clip(processed, 0.0, 255.0).astype(np.uint8)
         out_img = Image.fromarray(out_arr)

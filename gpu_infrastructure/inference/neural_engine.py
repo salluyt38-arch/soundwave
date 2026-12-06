@@ -503,31 +503,30 @@ class GFPGANFacialRestorer:
         fine_base_y = guided_filter_luma(y_norm, y_norm, r=2, eps=0.006)
         fine_detail_y = y_norm - fine_base_y
 
-        # Natural pore-preserving skin clarity & blotch cleanup
-        pore_retention = 0.72 + (0.20 * fidelity)
+        # Natural pore-preserving skin clarity (Zero blurred mannequin smoothing!)
+        pore_retention = 0.88 + (0.10 * fidelity)
         smooth_factor = 1.0 - pore_retention
-        skin_luma = (base_y * smooth_factor) + (y_norm * pore_retention) + (np.tanh(fine_detail_y * 2.5) * 0.07)
+        skin_luma = (base_y * smooth_factor) + (y_norm * pore_retention) + (np.tanh(fine_detail_y * 2.8) * 0.08)
         y_retouched = (skin_luma * skin_mask) + (y_norm * (1.0 - skin_mask))
 
         # High-definition crisp clarity on eyes, eyelashes, eyebrows, beard, lips, and hair strands
-        non_skin = 1.0 - (skin_mask * 0.65)
-        detail_boost = (np.tanh(detail_y * 3.0) * 0.13 + np.tanh(fine_detail_y * 3.8) * 0.14) * non_skin
+        non_skin = 1.0 - (skin_mask * 0.55)
+        detail_boost = (np.tanh(detail_y * 3.0) * 0.14 + np.tanh(fine_detail_y * 3.8) * 0.15) * non_skin
         y_clean = y_retouched + detail_boost
 
         # Ocular catchlight sparkle & iris contrast
         eye_high = np.clip((y_norm - 0.68) / 0.22, 0.0, 1.0) * non_skin
         y_clean = y_clean + (eye_high * 0.07)
 
-        # Subtle lip vermilion vibrancy
+        # Gentle clean chroma noise polish on skin (zero luminance blur)
         lip_raw = (cr >= 142.0) & (cr <= 180.0) & (cb >= 95.0) & (cb <= 125.0)
         lip_float = ndi.gaussian_filter(lip_raw.astype(np.float32), sigma=1.0)
-        cr_clean = cr + (lip_float * 4.5)
+        cr_clean = cr + (lip_float * 2.5)
 
-        # Chrominance polish on skin (calms blotchy redness without losing natural undertones)
-        smooth_cb = ndi.gaussian_filter(cb, sigma=1.8)
-        smooth_cr = ndi.gaussian_filter(cr_clean, sigma=1.8)
-        cb_out = (smooth_cb * skin_mask * 0.35) + (cb * (1.0 - skin_mask * 0.35))
-        cr_out = (smooth_cr * skin_mask * 0.35) + (cr_clean * (1.0 - skin_mask * 0.35))
+        smooth_cb = ndi.gaussian_filter(cb, sigma=1.2)
+        smooth_cr = ndi.gaussian_filter(cr_clean, sigma=1.2)
+        cb_out = (smooth_cb * skin_mask * 0.25) + (cb * (1.0 - skin_mask * 0.25))
+        cr_out = (smooth_cr * skin_mask * 0.25) + (cr_clean * (1.0 - skin_mask * 0.25))
 
         y_out = np.clip(y_clean * 255.0, 0.0, 255.0)
 

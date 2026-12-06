@@ -59,13 +59,11 @@ class ProfessionalColorEngine:
         styled = norm.copy()
 
         if profile == ColorProfile.NATURAL_PRO:
-            # 1. Natural Professional: True-to-life reference, subtle contrast calibration
-            styled = np.power(styled, 1.04)
-            # Gentle vibrance (increases low-saturation areas without blowing saturated colors)
+            # 1. Natural Professional: True-to-life exposure & pure clean colour clarity (zero darkening/warm shift)
             max_c = np.max(styled, axis=2, keepdims=True)
             min_c = np.min(styled, axis=2, keepdims=True)
             sat = max_c - min_c
-            styled += (styled - luma[:, :, np.newaxis]) * (1.0 - sat) * 0.12
+            styled += (styled - luma[:, :, np.newaxis]) * (1.0 - sat) * 0.06
 
         elif profile == ColorProfile.ZEISS_NATURAL:
             # 2. ZEISS-inspired Natural: Crisp micro-contrast, clean neutral highlights & shadows

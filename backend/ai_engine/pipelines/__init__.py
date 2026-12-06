@@ -52,10 +52,10 @@ class UnifiedRestorationPipeline:
             requested_scale=scale,
         )
 
-        # Configure portrait profile automatically when user selects Natural/Portrait modes without override
+        # Never add artificial portrait bokeh unless user explicitly increases bokeh slider
         eff_portrait = portrait_profile
-        eff_bokeh = 8 if mode == "professional_portrait" else 0
-        eff_denoise = max(int(denoising), 35 if mode in ("old_photo", "low_light") else int(denoising))
+        eff_bokeh = 0
+        eff_denoise = max(int(denoising), 25 if mode in ("old_photo", "low_light") else int(denoising))
 
         enhanced, steps, telemetry = orchestrator.run_auto_enhance(
             img,
