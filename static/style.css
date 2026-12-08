@@ -488,11 +488,15 @@ html, body {
 .sp-viewport-scroll {
     flex: 1;
     overflow-y: auto;
+    overflow-x: hidden;
+    max-width: 100%;
     padding-bottom: 30px;
 }
 
 .tab-panel {
     display: none;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .tab-panel.active {
@@ -554,12 +558,16 @@ html, body {
 /* Quick Picks Shelf */
 .quick-picks-shelf {
     padding: 0 2rem 1.5rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
 }
 
 .quick-cards-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
     gap: 12px;
+    min-width: 0;
 }
 
 .q-pick-card {
@@ -593,6 +601,7 @@ html, body {
     overflow: hidden;
     text-overflow: ellipsis;
     flex: 1;
+    min-width: 0;
 }
 
 .q-pick-play {
@@ -619,6 +628,9 @@ html, body {
 /* MUSIC SHELVES */
 .music-shelf {
     padding: 0 2rem 2.5rem;
+    min-width: 0;
+    max-width: 100%;
+    overflow-x: hidden;
 }
 
 .shelf-head {
@@ -653,6 +665,7 @@ html, body {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
     gap: 16px;
+    min-width: 0;
 }
 
 /* SPOTIFY STYLE CARD */
@@ -666,6 +679,8 @@ html, body {
     display: flex;
     flex-direction: column;
     position: relative;
+    min-width: 0;
+    overflow: hidden;
 }
 
 .music-card:hover {
@@ -2124,20 +2139,33 @@ html, body {
         border-top: 1px solid rgba(255, 255, 255, 0.08);
         z-index: 90;
         align-items: center;
-        justify-content: space-around;
+        justify-content: space-between;
+        padding-left: 2px;
+        padding-right: 2px;
         padding-bottom: env(safe-area-inset-bottom);
+        overflow: hidden;
     }
 
     .mob-tab-btn {
+        flex: 1 1 0;
+        min-width: 0;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
         gap: 2px;
         color: var(--sp-text-mute);
-        font-size: 0.68rem;
+        font-size: clamp(0.52rem, 2.2vw, 0.68rem);
         font-weight: 700;
-        padding: 4px 0;
+        padding: 4px 1px;
+        overflow: hidden;
+    }
+
+    .mob-tab-btn span {
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
     }
 
     .mob-tab-btn svg {
@@ -5669,6 +5697,9 @@ html, body {
     border-radius: var(--radius-lg, 16px);
     padding: 1.4rem;
     border: 1px solid rgba(255, 255, 255, 0.05);
+    min-width: 0;
+    max-width: 100%;
+    overflow: hidden;
 }
 
 .channel-section-header {
@@ -5677,6 +5708,8 @@ html, body {
     align-items: flex-start;
     gap: 0.9rem;
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .channel-header-top {
@@ -5705,12 +5738,12 @@ html, body {
 
 .channel-chips-scroll {
     display: flex;
-    gap: 10px;
-    overflow-x: auto;
+    flex-wrap: wrap;
+    gap: 8px;
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
     padding: 6px 2px 10px;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
 }
 
 .channel-chips-scroll::-webkit-scrollbar {
@@ -9016,12 +9049,11 @@ html, body {
 /* Category Filter Chips */
 .services-category-chips {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 10px;
-    overflow-x: auto;
-    scrollbar-width: none;
-    padding-bottom: 6px;
-    margin-bottom: 24px;
+    gap: 8px;
+    padding-bottom: 4px;
+    margin-bottom: 22px;
 }
 .services-category-chips::-webkit-scrollbar {
     display: none;
@@ -9869,14 +9901,77 @@ html, body {
     }
 }
 
-/* Small Mobile Safety (<= 380px & Safe Modals/Nav) */
+/* Mobile Topbar Actions & Small Screen Safety */
+@media (max-width: 768px) {
+    .sp-topbar {
+        flex-wrap: nowrap;
+        min-width: 0;
+        gap: 8px;
+        padding: 8px 10px;
+    }
+    .topbar-right {
+        gap: 6px;
+        min-width: 0;
+        flex-shrink: 1;
+    }
+    .btn-install-pwa,
+    .btn-inapp-update {
+        padding: 5px 10px;
+        font-size: 0.72rem;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .btn-topbar-aidj {
+        padding: 6px 10px;
+        font-size: 0.72rem;
+        gap: 5px;
+        white-space: nowrap;
+        flex-shrink: 0;
+    }
+    .service-card-meta {
+        min-width: 0;
+        flex: 1;
+    }
+    .service-card-title-row {
+        flex-wrap: wrap;
+        gap: 4px;
+    }
+    .service-rank-item {
+        padding: 10px 12px;
+        gap: 10px;
+    }
+}
+
+@media (max-width: 520px) {
+    .btn-topbar-aidj .dj-topbar-label,
+    .btn-install-pwa span {
+        display: none;
+    }
+    .btn-topbar-aidj {
+        padding: 6px 8px;
+    }
+    .btn-install-pwa {
+        padding: 6px 8px;
+        gap: 0;
+    }
+    .btn-inapp-update {
+        padding: 4px 8px;
+        font-size: 10.5px;
+        gap: 4px;
+    }
+    .btn-inapp-update .pulse-dot {
+        width: 6px;
+        height: 6px;
+    }
+}
+
 @media (max-width: 380px) {
     .sp-topbar {
-        padding: 8px 10px;
+        padding: 8px 8px;
         gap: 6px;
     }
     .mobile-topbar-brand .brand-name {
-        font-size: 1rem;
+        font-size: 0.96rem;
     }
     .jumbo-content h1 {
         font-size: clamp(1.25rem, 6vw, 1.55rem);

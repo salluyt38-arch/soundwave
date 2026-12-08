@@ -20,6 +20,8 @@
       -webkit-tap-highlight-color: transparent;
       padding-bottom: env(safe-area-inset-bottom, 0px);
     }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .glass-card {
       background: rgba(13, 20, 36, 0.7);
       backdrop-filter: blur(16px);
