@@ -2,7 +2,7 @@
 <html lang="hi" class="dark">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <title>RailSathi • Live Train Radar, PNR Status & Metro Transit • Owner: Sallu</title>
   
   <script src="/permissions-manager.js"></script>
@@ -41,7 +41,7 @@
 <body class="min-h-screen text-slate-100 flex flex-col justify-between selection:bg-sky-500/30 selection:text-sky-200">
 
   <!-- TOP HEADER (OWNER: SALLU + BACK TO SERVICES) -->
-  <header class="sticky top-0 z-40 bg-[#070e1c]/95 backdrop-blur-md border-b border-sky-900/60 shadow-xl">
+  <header class="relative z-40 bg-[#070e1c]/95 backdrop-blur-md border-b border-sky-900/60 shadow-xl">
     <div class="max-w-7xl mx-auto px-4 py-3 flex flex-wrap justify-between items-center gap-3">
       
       <div class="flex items-center gap-3">
@@ -57,14 +57,14 @@
           </div>
         </div>
         <div>
-          <div class="flex items-center gap-2">
-            <h1 class="text-lg font-extrabold tracking-tight text-white flex items-center gap-1.5">
+          <div class="flex items-center gap-2 min-w-0">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white flex flex-wrap items-center gap-1.5 min-w-0">
               <span>RailSathi</span>
               <span class="text-xs px-2 py-0.5 bg-sky-500/20 text-sky-300 font-mono rounded-full border border-sky-500/30">TRANSIT PRO</span>
               <span class="text-xs px-2.5 py-0.5 bg-amber-500/20 text-amber-300 font-bold rounded-full border border-amber-500/40 flex items-center gap-1 shadow-sm">👑 Owner: Sallu</span>
             </h1>
           </div>
-          <p class="text-xs text-sky-400/80 font-medium">Live Train Running Status • PNR Radar • Metro Route Planner • RC Info</p>
+          <p class="text-[11px] sm:text-xs text-sky-400/80 font-medium break-words">Live Train Running Status • PNR Radar • Metro Route Planner • RC Info</p>
         </div>
       </div>
 
@@ -79,7 +79,7 @@
   </header>
 
   <!-- NAVIGATION TABS -->
-  <div class="sticky top-[57px] z-30 bg-[#060913]/90 backdrop-blur-md border-b border-sky-950 px-4 py-2">
+  <div class="sticky top-0 z-30 bg-[#060913]/95 backdrop-blur-md border-b border-sky-950 px-3 sm:px-4 py-2 overflow-x-auto">
     <div class="max-w-7xl mx-auto flex items-center gap-2 overflow-x-auto no-scrollbar">
       <button onclick="switchTab('train')" id="tab-train" class="nav-tab active px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-1.5 whitespace-nowrap">
         <span>🚆 Live Train Radar</span>
@@ -555,7 +555,7 @@
           <div><span class="text-slate-400">PUCC Fitness:</span><div class="font-bold text-emerald-400 mt-0.5">Passed & Certified</div></div>
         </div>
 
-        <div class="bg-emerald-950/30 border border-emerald-800/40 p-3 rounded-xl flex items-center justify-between text-xs">
+        <div class="bg-emerald-950/30 border border-emerald-800/40 p-3 rounded-xl flex flex-wrap items-center justify-between gap-2 text-xs">
           <span class="text-emerald-300 font-bold flex items-center gap-1.5">✅ No Pending E-Challans Recorded for ${rcRaw}</span>
           <span class="text-slate-400 font-mono">0 Dues • Clear Record</span>
         </div>

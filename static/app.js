@@ -6008,34 +6008,6 @@ document.addEventListener('DOMContentLoaded', () => {
     // SOUNDWAVE GOOGLE PLAY STORE & IN-APP TABBED BROWSER (24/7 SERVER SYNC)
     // =========================================================================
     window.appstoreCatalog = {
-        weather: {
-            id: 'weather',
-            title: 'Weather Experience (2026)',
-            shortTitle: 'Weather 2026',
-            subtitle: 'Next-Gen Atmospheric & Doppler Radar Intelligence',
-            version: '2026.1.0',
-            rating: '4.9 ★ (1.8k reviews)',
-            size: '110 KB',
-            icon: '🌦️',
-            url: '/weather.html',
-            download_html: '/download/weather.html',
-            download_zip: '/download/weather.zip',
-            scheme: 'soundwave://play/weather'
-        },
-        islamic: {
-            id: 'islamic',
-            title: 'Islamic & Hadith Library',
-            shortTitle: 'Islamic Library',
-            subtitle: 'Nur-ul-Islam • Hadith Collections, Quran & Prayer Suite',
-            version: '2026.2.0',
-            rating: '5.0 ★ (3.2k reviews)',
-            size: '124 KB',
-            icon: '🌙',
-            url: '/islamic.html',
-            download_html: '/download/islamic.html',
-            download_zip: '/download/islamic.zip',
-            scheme: 'soundwave://play/islamic'
-        },
         sanatan: {
             id: 'sanatan',
             title: 'Sanatan Seva • Vedic Spiritual Portal',
@@ -6050,75 +6022,19 @@ document.addEventListener('DOMContentLoaded', () => {
             download_zip: '/download/sanatan.zip',
             scheme: 'soundwave://play/sanatan'
         },
-        currency: {
-            id: 'currency',
-            title: 'Forex & Currency Radar',
-            shortTitle: 'Forex Radar',
-            subtitle: '160+ World Currencies & Live Gold/Silver Rates in India',
-            version: '2026.1.0',
-            rating: '4.9 ★ (2.1k reviews)',
-            size: '14 KB',
-            icon: '💵',
-            url: '/currency.html',
-            download_html: '/download/currency.html',
-            download_zip: '/download/currency.zip',
-            scheme: 'soundwave://play/currency'
-        },
-        recipes: {
-            id: 'recipes',
-            title: 'Bawarchi Recipe Finder',
-            shortTitle: 'Bawarchi',
-            subtitle: 'Smart Kitchen Cooking Assistant & Dish Matcher',
-            version: '2026.1.0',
-            rating: '4.8 ★ (1.5k reviews)',
-            size: '18 KB',
-            icon: '🍲',
-            url: '/recipes.html',
-            download_html: '/download/recipes.html',
-            download_zip: '/download/recipes.zip',
-            scheme: 'soundwave://play/recipes'
-        },
-        dictionary: {
-            id: 'dictionary',
-            title: 'Universal Shabadkosh',
-            shortTitle: 'Shabadkosh',
-            subtitle: 'English-Hindi Dictionary, Audio Pronunciation & Vocabulary',
-            version: '2026.1.0',
-            rating: '4.9 ★ (1.9k reviews)',
-            size: '15 KB',
-            icon: '📖',
-            url: '/dictionary.html',
-            download_html: '/download/dictionary.html',
-            download_zip: '/download/dictionary.zip',
-            scheme: 'soundwave://play/dictionary'
-        },
-        pincode: {
-            id: 'pincode',
-            title: 'India Post Pincode Radar',
-            shortTitle: 'Pincode Radar',
-            subtitle: '150,000+ Indian Post Offices & Delivery Directory',
-            version: '2026.1.0',
-            rating: '4.8 ★ (1.2k reviews)',
-            size: '12 KB',
-            icon: '📮',
-            url: '/pincode.html',
-            download_html: '/download/pincode.html',
-            download_zip: '/download/pincode.zip',
-            scheme: 'soundwave://play/pincode'
-        },
-        health: {
-            id: 'health',
-            title: 'Swasthya Seva • Health Pro',
-            shortTitle: 'Swasthya Seva',
-            subtitle: 'Generic Medicine Finder, First Aid SOS & Emergency Blood Bank',
-            version: '2026.1.0',
-            rating: '5.0 ★ (3.8k reviews)',
-            size: '24 KB',
-            icon: '🏥',
-            url: '/health.html',
-            download_html: '/download/health.html',
-            download_zip: '/download/health.zip',
-            scheme: 'soundwave://play/health'
+        islamic: {
+            id: 'islamic',
+            title: 'Islamic & Hadith Library',
+            shortTitle: 'Nur-ul-Islam',
+            subtitle: 'Nur-ul-Islam • Hadith Collections, Quran & Prayer Suite',
+            version: '2026.2.0',
+            rating: '5.0 ★ (3.2k reviews)',
+            size: '124 KB',
+            icon: '🌙',
+            url: '/islamic.html',
+            download_html: '/download/islamic.html',
+            download_zip: '/download/islamic.zip',
+            scheme: 'soundwave://play/islamic'
         },
         trains: {
             id: 'trains',
@@ -6133,82 +6049,12 @@ document.addEventListener('DOMContentLoaded', () => {
             download_html: '/download/trains.html',
             download_zip: '/download/trains.zip',
             scheme: 'soundwave://play/trains'
-        },
-        sarkari: {
-            id: 'sarkari',
-            title: 'Sarkari Hub • Career Pro',
-            shortTitle: 'Sarkari Hub',
-            subtitle: 'Job Alerts, Daily GK Quiz & Instant Biodata/Resume Builder',
-            version: '2026.1.0',
-            rating: '4.9 ★ (3.5k reviews)',
-            size: '25 KB',
-            icon: '💼',
-            url: '/sarkari.html',
-            download_html: '/download/sarkari.html',
-            download_zip: '/download/sarkari.zip',
-            scheme: 'soundwave://play/sarkari'
-        },
-        finance: {
-            id: 'finance',
-            title: 'Smart Money • Finance Pro',
-            shortTitle: 'Smart Money',
-            subtitle: 'Loan EMI, SIP Compound Wealth & GST Calculator',
-            version: '2026.1.0',
-            rating: '4.9 ★ (2.9k reviews)',
-            size: '22 KB',
-            icon: '💰',
-            url: '/finance.html',
-            download_html: '/download/finance.html',
-            download_zip: '/download/finance.zip',
-            scheme: 'soundwave://play/finance'
-        },
-        cricket: {
-            id: 'cricket',
-            title: 'CricRadar • Live Sports',
-            shortTitle: 'CricRadar',
-            subtitle: 'Live Cricket Scores, Match Timeline & Top 10 Bullet News',
-            version: '2026.1.0',
-            rating: '4.8 ★ (3.1k reviews)',
-            size: '23 KB',
-            icon: '🏏',
-            url: '/cricket.html',
-            download_html: '/download/cricket.html',
-            download_zip: '/download/cricket.zip',
-            scheme: 'soundwave://play/cricket'
-        },
-        fitness: {
-            id: 'fitness',
-            title: 'FitDesi • Wellness Pro',
-            shortTitle: 'FitDesi',
-            subtitle: 'Indian Food Calorie Chart, Protein & BMI Radar',
-            version: '2026.1.0',
-            rating: '4.9 ★ (2.4k reviews)',
-            size: '21 KB',
-            icon: '🥗',
-            url: '/fitness.html',
-            download_html: '/download/fitness.html',
-            download_zip: '/download/fitness.zip',
-            scheme: 'soundwave://play/fitness'
-        },
-        tools: {
-            id: 'tools',
-            title: 'OmniTools • Toolkit Pro',
-            shortTitle: 'OmniTools',
-            subtitle: 'Client-Side PDF Maker, Speed Radar & Premchand Sahitya',
-            version: '2026.1.0',
-            rating: '5.0 ★ (3.7k reviews)',
-            size: '28 KB',
-            icon: '🛠️',
-            url: '/tools.html',
-            download_html: '/download/tools.html',
-            download_zip: '/download/tools.zip',
-            scheme: 'soundwave://play/tools'
         }
     };
 
     // Direct Application Launch in Clean New Tab (Owner: Sallu Services Hub)
     window.openAppTab = function(appId) {
-        const app = window.appstoreCatalog[appId] || window.appstoreCatalog['weather'];
+        const app = window.appstoreCatalog[appId] || window.appstoreCatalog['sanatan'];
         if (app && app.url) {
             window.open(app.url, '_blank');
         }
