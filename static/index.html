@@ -814,6 +814,30 @@
                             </button>
                             <p style="color: #a7a7a7; font-size: 0.85rem; margin-top: 10px;">Explore Punjabi Top 50, Party Anthems, Global Viral Hits & 90s Classics</p>
                         </div>
+
+                        <!-- INFINITE SCROLL FEED: Live API Previews (iTunes Search API, free/no-key) -->
+                        <div class="music-shelf" id="apiFeedSection">
+                            <div class="shelf-head">
+                                <div class="shelf-title-box">
+                                    <h2>🔁 Infinite Scroll Feed — Live API Songs</h2>
+                                </div>
+                                <span style="font-size: 11px; font-weight: 800; padding: 5px 10px; border-radius: 99px; background: rgba(29,185,84,0.15); color: #1db954; border: 1px solid rgba(29,185,84,0.35);">iTunes API • 30s Previews • Scroll = Auto Load</span>
+                            </div>
+                            <p style="color:#a7a7a7;font-size:13px;margin:4px 0 0;">Neeche scroll karo — har baar API se naye gaane auto-load honge. Card par click = 30-second preview play.</p>
+                            <div class="feed-chips" id="apiFeedChips">
+                                <button class="feed-chip active" data-term="lofi">🎧 Lo-Fi</button>
+                                <button class="feed-chip" data-term="arijit singh">🎤 Arijit Singh</button>
+                                <button class="feed-chip" data-term="bollywood romantic">❤️ Bollywood Romantic</button>
+                                <button class="feed-chip" data-term="punjabi hits">🔥 Punjabi Hits</button>
+                                <button class="feed-chip" data-term="pop hits 2024">🌟 Pop Hits</button>
+                                <button class="feed-chip" data-term="sufi romantic">☪️ Sufi</button>
+                                <button class="feed-chip" data-term="hip hop india">🎤 Hip-Hop India</button>
+                                <button class="feed-chip" data-term="rock classics">🎸 Rock Classics</button>
+                            </div>
+                            <div class="shelf-cards-grid" id="apiFeedGrid"></div>
+                            <div id="apiFeedStatus">Loading songs…</div>
+                            <div id="apiFeedSentinel" style="height: 10px;"></div>
+                        </div>
                     </div>
 
                     <!-- TAB 2: SEARCH VIEW -->
@@ -3332,6 +3356,7 @@
     </div>
 
     <script src="app.js?v=20261028_v63_browser_keepalive"></script>
+    <script src="infinite-feed.js?v=1"></script>
 
   <!-- DMCA & COPYRIGHT LEGAL MODAL -->
   <div class="movie-modal-overlay hidden" id="dmcaModal">

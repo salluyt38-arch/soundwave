@@ -1,0 +1,166 @@
+/*
+ * SoundWave Infinite Scroll Feed
+ * API: iTunes Search API (free, no key) — 30-sec preview streams + artwork
+ * Scroll karne par IntersectionObserver auto next page load karta hai.
+ */
+(function () {
+  'use strict';
+
+  var TERMS = ['lofi', 'arijit singh', 'bollywood romantic', 'punjabi hits', 'pop hits 2024', 'sufi romantic', 'hip hop india', 'rock classics'];
+  var LIMIT = 25;
+  var grid, statusEl, sentinel, chips;
+  var termIndex = 0, loading = false, ended = false;
+  var cache = null, cursor = 0;
+  var seen = {};
+  var audio = new Audio();
+  var playingCardEl = null;
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function injectCSS() {
+    if (document.getElementById('apiFeedStyles')) return;
+    var st = document.createElement('style');
+    st.id = 'apiFeedStyles';
+    st.textContent =
+      '#viewportScroll{scroll-behavior:smooth}' +
+      '.feed-chips{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 16px}' +
+      '.feed-chip{background:#2a2a2a;color:#fff;border:1px solid #3a3a3a;border-radius:999px;padding:7px 16px;font-size:13px;font-weight:700;cursor:pointer}' +
+      '.feed-chip.active{background:#1db954;color:#000;border-color:#1db954}' +
+      '.feed-card{background:#181818;border-radius:12px;padding:12px;cursor:pointer;transition:background .2s}' +
+      '.feed-card:hover{background:#282828}' +
+      '.feed-art{position:relative;border-radius:8px;overflow:hidden}' +
+      '.feed-art img{width:100%;aspect-ratio:1;object-fit:cover;display:block}' +
+      '.feed-badge{position:absolute;top:8px;left:8px;background:rgba(0,0,0,.75);color:#1db954;font-size:10px;font-weight:800;padding:4px 8px;border-radius:999px}' +
+      '.feed-play{position:absolute;right:8px;bottom:8px;width:44px;height:44px;border-radius:50%;background:#1db954;color:#000;border:none;font-size:17px;cursor:pointer;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.5)}' +
+      '.feed-title{color:#fff;font-weight:700;font-size:14px;margin:10px 2px 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '.feed-artist{color:#a7a7a7;font-size:12px;margin:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
+      '#apiFeedStatus{text-align:center;color:#a7a7a7;padding:18px;font-size:13px}';
+    document.head.appendChild(st);
+  }
+
+  function stopPlaying() {
+    try { audio.pause(); } catch (e) {}
+    if (playingCardEl) {
+      var b = playingCardEl.querySelector('.feed-play');
+      if (b) b.textContent = '▶';
+      playingCardEl = null;
+    }
+  }
+
+  function togglePreview(cardEl, previewUrl) {
+    var btn = cardEl.querySelector('.feed-play');
+    if (playingCardEl === cardEl && !audio.paused) { stopPlaying(); return; }
+    stopPlaying();
+    audio.src = previewUrl;
+    audio.play().then(function () {
+      playingCardEl = cardEl;
+      if (btn) btn.textContent = '⏸';
+    }).catch(function () {
+      if (btn) btn.textContent = '▶';
+    });
+  }
+
+  function cardHTML(t) {
+    var art = (t.artworkUrl100 || '').replace('100x100bb.jpg', '600x600bb.jpg');
+    return '<div class="feed-card" data-preview="' + esc(t.previewUrl) + '">' +
+      '<div class="feed-art"><img loading="lazy" src="' + esc(art) + '" alt="' + esc(t.trackName) + '">' +
+      '<span class="feed-badge">30s PREVIEW</span>' +
+      '<button class="feed-play" title="Play preview">▶</button></div>' +
+      '<div class="feed-title" title="' + esc(t.trackName) + '">' + esc(t.trackName) + '</div>' +
+      '<div class="feed-artist" title="' + esc(t.artistName) + '">' + esc(t.artistName) + '</div></div>';
+  }
+
+  function setStatus(msg) { if (statusEl) statusEl.textContent = msg; }
+
+  function appendSlice() {
+    var slice = cache.slice(cursor, cursor + LIMIT);
+    cursor += slice.length;
+    var added = 0;
+    slice.forEach(function (t) {
+      if (seen[t.trackId]) return;
+      seen[t.trackId] = true;
+      grid.insertAdjacentHTML('beforeend', cardHTML(t));
+      added++;
+    });
+    return added;
+  }
+
+  function loadMore() {
+    if (loading) return;
+    // Cache me gaane baki hain to andar se next page dikhao (no extra API call)
+    if (cache && cursor < cache.length) {
+      appendSlice();
+      setStatus('♪ ' + Object.keys(seen).length + ' previews loaded • scroll karo, aur ayenge…');
+      return;
+    }
+    // Cache khatam: next category ka 200-song batch API se lao
+    loading = true;
+    setStatus('⏳ Loading more songs from API…');
+    var term = TERMS[termIndex % TERMS.length];
+    var url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(term) +
+      '&media=music&entity=song&limit=200&country=IN';
+    fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+      cache = ((data && data.results) || []).filter(function (t) { return t.previewUrl && t.trackId; });
+      cursor = 0;
+      loading = false;
+      if (!cache.length) {
+        termIndex++;
+        setStatus('⚠️ Is category me preview nahi mile — next category try kar raha hoon…');
+        loadMore();
+        return;
+      }
+      termIndex++; // cache khatam hone par next category auto-load hogi
+      appendSlice();
+      setStatus('♪ ' + Object.keys(seen).length + ' previews loaded • scroll karo, aur ayenge…');
+    }).catch(function () {
+      loading = false;
+      setStatus('⚠️ API load fail hua — dobara scroll karo ya chip dabao.');
+    });
+  }
+
+  function resetFeed(newIndex) {
+    termIndex = newIndex;
+    ended = false; seen = {}; cache = null; cursor = 0;
+    stopPlaying();
+    grid.innerHTML = '';
+    Array.prototype.forEach.call(chips, function (c, i) { c.classList.toggle('active', i === newIndex % chips.length); });
+    loadMore();
+  }
+
+  function init() {
+    grid = document.getElementById('apiFeedGrid');
+    statusEl = document.getElementById('apiFeedStatus');
+    sentinel = document.getElementById('apiFeedSentinel');
+    if (!grid || !sentinel) return;
+    injectCSS();
+    chips = document.querySelectorAll('.feed-chip');
+    Array.prototype.forEach.call(chips, function (chip, i) {
+      chip.addEventListener('click', function () { resetFeed(i); });
+    });
+    grid.addEventListener('click', function (e) {
+      var card = e.target.closest ? e.target.closest('.feed-card') : null;
+      if (card) togglePreview(card, card.getAttribute('data-preview'));
+    });
+    audio.addEventListener('ended', stopPlaying);
+
+    var rootEl = document.getElementById('viewportScroll');
+    if ('IntersectionObserver' in window) {
+      var obs = new IntersectionObserver(function (entries) {
+        entries.forEach(function (en) { if (en.isIntersecting) loadMore(); });
+      }, { root: rootEl || null, rootMargin: '600px' });
+      obs.observe(sentinel);
+    } else if (rootEl) {
+      rootEl.addEventListener('scroll', function () {
+        if (rootEl.scrollTop + rootEl.clientHeight > rootEl.scrollHeight - 600) loadMore();
+      });
+    }
+    loadMore();
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
+  else init();
+})();
