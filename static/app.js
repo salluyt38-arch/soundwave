@@ -337,8 +337,20 @@ document.addEventListener('DOMContentLoaded', () => {
     // --- 5. TAB NAVIGATION SYSTEM ---
     let activeTabName = 'home';
     function switchTab(tabName, addToHistory = true) {
+        // Normalize aliases to canonical tab names
+        if (tabName === 'music') tabName = 'home';
+        if (tabName === 'videos') tabName = 'video';
+        if (tabName === 'sports') tabName = 'video';
         activeTabName = tabName;
         const tabs = {
+            home:     { panel: tabHome,     sideLink: sideNavHome },
+            search:   { panel: tabSearch,   sideLink: sideNavSearch },
+            video:    { panel: tabVideo,    sideLink: sideNavVideo },
+            movies:   { panel: tabMovies,   sideLink: sideNavMovies },
+            library:  { panel: tabLibrary,  sideLink: sideNavLibrary },
+            premium:  { panel: tabPremium,  sideLink: sideNavPremium },
+            aidj:     { panel: tabAiDj,     sideLink: sideNavAiDj },
+            appstore: { panel: tabAppStore, sideLink: sideNavAppStore }
         };
 
         if (!tabs[tabName]) return;
@@ -405,6 +417,27 @@ document.addEventListener('DOMContentLoaded', () => {
             if (typeof toggleAlwaysOnMic === 'function') toggleAlwaysOnMic(true);
         });
         if (sideLikedBtn) sideLikedBtn.addEventListener('click', () => switchTab('library'));
+
+        // Library sub-links from sidebar (Playlists, Favorites, Recently Played)
+        document.querySelectorAll('[data-lib-target]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                switchTab('library');
+                const targetId = btn.getAttribute('data-lib-target');
+                const viewKey = targetId.replace(/^libView/, '').toLowerCase();
+                const libPillBtn = document.getElementById('btnLib' + viewKey.charAt(0).toUpperCase() + viewKey.slice(1));
+                if (libPillBtn) libPillBtn.click();
+            });
+        });
+
+        // Close mobile sidebar after any sidebar navigation
+        const sidebarMenuEl = document.querySelector('.sidebar-menu');
+        if (sidebarMenuEl) {
+            sidebarMenuEl.addEventListener('click', (e) => {
+                if (e.target.closest('.side-link, .side-sub-link, .saved-liked-card')) {
+                    document.body.classList.remove('sidebar-open');
+                }
+            });
+        }
 
         // Topbar & Profile Premium Links
         if (btnTopPremium) btnTopPremium.addEventListener('click', () => switchTab('premium'));
