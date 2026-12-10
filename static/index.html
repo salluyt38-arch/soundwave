@@ -62,6 +62,47 @@
   </script>
 </head>
 <body>
+
+<!-- Mobile Bottom Navigation (with Browser) -->
+    <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile navigation">
+            <button class="mob-tab-btn active" data-tab="home" id="mobTabHome" type="button">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <span>Home</span>
+            </button>
+            <button class="mob-tab-btn" data-tab="aidj" id="mobTabAIDJ" type="button">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
+                <span>AI DJ</span>
+            </button>
+            <button class="mob-tab-btn" data-tab="search" id="mobTabSearch" type="button">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+                <span>Search</span>
+            </button>
+            <button class="mob-tab-btn" data-tab="video" id="mobTabVideos" type="button">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
+                <span>Videos</span>
+            </button>
+            <button class="mob-tab-btn" data-tab="movies" id="mobTabMovies" type="button">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4zM8 17H6v-2h2v2zm0-4H6v-2h2v2zm0-4H6V7h2v2zm10 8h-8v-2h8v2zm0-4h-8v-2h8v2zm0-4h-8V7h8v2z"/></svg>
+                <span>Movies</span>
+            </button>
+            <button class="mob-tab-btn" data-tab="browser" id="mobTabBrowser" type="button">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                <span>Browser</span>
+            </button>
+            <button class="mob-tab-btn" data-tab="appstore" id="mobTabServices" type="button">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/></svg>
+                <span>Services</span>
+            </button>
+            <button class="mob-tab-btn" data-tab="library" id="mobTabLibrary" type="button">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                <span>Library</span>
+            </button>
+            <button class="mob-tab-btn" data-tab="premium" id="mobTabPremium" type="button">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                <span>Premium</span>
+            </button>
+    </nav>
+
     <div class="sp-app-root">
         <!-- AMBIENT GLOWS -->
         <div class="bg-glow bg-glow-green"></div>
@@ -140,6 +181,10 @@
                             <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4zM8 17H6v-2h2v2zm0-4H6v-2h2v2zm0-4H6V7h2v2zm10 8h-8v-2h8v2zm0-4h-8v-2h8v2zm0-4h-8V7h8v2z"/>
                         </svg>
                         <span>Movies</span>
+                    </button>
+                                        <button class="side-link" data-tab="browser" id="sideNavBrowser" data-tip="Browser" title="Browser">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                        <span>Browser</span>
                     </button>
                     <div class="nav-section-label" aria-hidden="true">SERVICES</div>
                     <button class="side-link" data-tab="appstore" id="sideNavAppStore" data-tip="Services HUB" title="Services HUB">
@@ -2293,6 +2338,99 @@
                     </div>
 
                     </div>
+
+                    <div class="tab-panel" id="tabBrowser">
+                        <div class="sw-browser" id="swBrowser">
+                            <!-- Browser Toolbar -->
+                            <div class="swb-toolbar">
+                                <button class="swb-icon-btn" id="swbBack" type="button" title="Back" aria-label="Back">
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="15 18 9 12 15 6"/></svg>
+                                </button>
+                                <button class="swb-icon-btn" id="swbForward" type="button" title="Forward" aria-label="Forward">
+                                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="9 18 15 12 9 6"/></svg>
+                                </button>
+                                <button class="swb-icon-btn" id="swbReload" type="button" title="Reload" aria-label="Reload"><span id="swbReloadIcon" style="display:inline-flex"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></span></button>
+                                <form class="swb-address-form" id="swbForm" autocomplete="off">
+                                    <svg class="swb-lock-icon" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                                    <input class="swb-address" id="swbAddress" type="text" placeholder="Search Google or type a URL" aria-label="Address and search bar">
+                                </form>
+                                <button class="swb-icon-btn" id="swbHomeBtn" type="button" title="Browser home" aria-label="Browser home">
+                                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+                                </button>
+                                <button class="swb-icon-btn swb-tabs-btn" id="swbTabsBtn" type="button" title="Tabs" aria-label="Tabs">
+                                    <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="3"/><rect x="7" y="7" width="10" height="10" rx="2"/></svg>
+                                    <span class="swb-tab-count" id="swbTabCount">1</span>
+                                </button>
+                                <button class="swb-icon-btn" id="swbMenuBtn" type="button" title="Menu" aria-label="Browser menu">
+                                    <svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg>
+                                </button>
+                            </div>
+                            <div class="swb-loadingbar hidden" id="swbLoadingBar"><div class="swb-loadingbar-fill"></div></div>
+                            <!-- Browser Menu -->
+                            <div class="swb-menu hidden" id="swbMenu">
+                                <button type="button" class="swb-menu-item" id="swbMenuNewTab"><span>＋ New Tab</span></button>
+                                <button type="button" class="swb-menu-item" id="swbMenuPrivateTab"><span>🕶 New Private Tab</span></button>
+                                <button type="button" class="swb-menu-item" id="swbMenuDesktop"><span>Desktop site</span><span class="swb-menu-check" id="swbDesktopCheck"></span></button>
+                                <button type="button" class="swb-menu-item" id="swbMenuFullscreen"><span>⛶ Full screen</span></button>
+                                <button type="button" class="swb-menu-item" id="swbMenuBookmark"><span>☆ Bookmark this page</span><span id="swbMenuBookmarkState" class="swb-menu-check"></span></button>
+                                <button type="button" class="swb-menu-item" id="swbMenuHistory"><span>History</span></button>
+                                <button type="button" class="swb-menu-item" id="swbMenuBookmarks"><span>Bookmarks</span></button>
+                                <button type="button" class="swb-menu-item" id="swbMenuExternal"><span>Open in new browser tab ↗</span></button>
+                                <button type="button" class="swb-menu-item swb-danger" id="swbMenuClear"><span>Clear browsing data</span></button>
+                            </div>
+                            <!-- Blocked / hint bar -->
+                            <div class="swb-hint hidden" id="swbHint">
+                                <span>Page blank? Some sites block in-app embedding.</span>
+                                <button type="button" id="swbHintOpen">Open ↗</button>
+                                <button type="button" id="swbHintClose" aria-label="Dismiss">✕</button>
+                            </div>
+                            <!-- Viewport -->
+                            <div class="swb-viewport" id="swbViewport">
+                                <div class="swb-home" id="swbHomeScreen">
+                                    <div class="swb-home-logo">
+                                    <span class="swb-home-logo-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="2" y1="12" x2="22" y2="12"></line><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"></path></svg></span>
+                                    <div class="swb-home-title">SoundWave Browser</div>
+                                    <div class="swb-home-sub">Search Google or type a URL above</div>
+                                </div>
+                                <div class="swb-shortcuts" id="swbShortcuts"></div>
+                                    <div class="swb-home-section" id="swbRecentSection">
+                                        <h4 class="swb-home-section-title">Recent Websites</h4>
+                                        <div class="swb-recent-list" id="swbRecentList"></div>
+                                    </div>
+                                    <div class="swb-home-section" id="swbBookmarksSection">
+                                        <h4 class="swb-home-section-title">Bookmarks</h4>
+                                        <div class="swb-recent-list" id="swbHomeBookmarks"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <!-- Tabs Switcher -->
+                            <div class="swb-overlay hidden" id="swbTabSwitcher">
+                                <div class="swb-overlay-head">
+                                    <h4>Open Tabs</h4>
+                                    <button type="button" class="swb-icon-btn" id="swbSwitcherClose" aria-label="Close tabs view">✕</button>
+                                </div>
+                                <div class="swb-tabs-grid" id="swbTabsGrid"></div>
+                                <button type="button" class="swb-newtab-btn" id="swbSwitcherNewTab">＋ New Tab</button>
+                                <button type="button" class="swb-newtab-btn swb-private-btn" id="swbSwitcherPrivateTab">🕶 New Private Tab</button>
+                            </div>
+                            <!-- History Panel -->
+                            <div class="swb-overlay hidden" id="swbHistoryPanel">
+                                <div class="swb-overlay-head">
+                                    <h4>History</h4>
+                                    <button type="button" class="swb-icon-btn" id="swbHistoryClose" aria-label="Close history">✕</button>
+                                </div>
+                                <div class="swb-link-list" id="swbHistoryList"></div>
+                            </div>
+                            <!-- Bookmarks Panel -->
+                            <div class="swb-overlay hidden" id="swbBookmarksPanel">
+                                <div class="swb-overlay-head">
+                                    <h4 class="swb-home-section-title">Bookmarks</h4>
+                                    <button type="button" class="swb-icon-btn" id="swbBookmarksClose" aria-label="Close bookmarks">✕</button>
+                                </div>
+                                <div class="swb-link-list" id="swbBookmarksList"></div>
+                            </div>
+                        </div>
+                    </div>
 </div>
             </section>
         </div>
@@ -3323,6 +3461,7 @@
     </div>
 
     <script src="app.js?v=20261028_v63_browser_keepalive"></script>
+    <script src="inapp-browser.js?v=1"></script>
     <script src="infinite-feed.js?v=1"></script>
 
   <!-- DMCA & COPYRIGHT LEGAL MODAL -->
@@ -3487,5 +3626,7 @@
         </div>
     </div>
 
+
+    
 </body>
 </html>

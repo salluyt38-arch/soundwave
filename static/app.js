@@ -149,6 +149,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const tabAiDj = document.getElementById('tabAiDj');
     const sideNavAiDj = document.getElementById('sideNavAiDj');
     const tabAppStore = document.getElementById('tabAppStore');
+    const tabBrowser = document.getElementById('tabBrowser');
+    const sideNavBrowser = document.getElementById('sideNavBrowser');
     const sideNavAppStore = document.getElementById('sideNavAppStore');
     const btnTopbarAiDj = document.getElementById('btnTopbarAiDj');
     const viewportScroll = document.getElementById('viewportScroll');
@@ -350,7 +352,8 @@ document.addEventListener('DOMContentLoaded', () => {
             library:  { panel: tabLibrary,  sideLink: sideNavLibrary },
             premium:  { panel: tabPremium,  sideLink: sideNavPremium },
             aidj:     { panel: tabAiDj,     sideLink: sideNavAiDj },
-            appstore: { panel: tabAppStore, sideLink: sideNavAppStore }
+            appstore: { panel: tabAppStore, sideLink: sideNavAppStore },
+            browser:  { panel: tabBrowser,  sideLink: sideNavBrowser }
         };
 
         if (!tabs[tabName]) return;
@@ -359,6 +362,11 @@ document.addEventListener('DOMContentLoaded', () => {
         Object.keys(tabs).forEach(key => {
             if (tabs[key].panel) tabs[key].panel.classList.toggle('active', key === tabName);
             if (tabs[key].sideLink) tabs[key].sideLink.classList.toggle('active', key === tabName);
+        });
+
+        // Sync mobile bottom nav active state
+        document.querySelectorAll('.mob-tab-btn').forEach(b => {
+            b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
         });
 
         // Special highlight for sidebar Liked Card
@@ -412,6 +420,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sideNavLibrary) sideNavLibrary.addEventListener('click', () => switchTab('library'));
         if (sideNavPremium) sideNavPremium.addEventListener('click', () => switchTab('premium'));
         if (sideNavAiDj) sideNavAiDj.addEventListener('click', () => switchTab('aidj'));
+        if (sideNavBrowser) sideNavBrowser.addEventListener('click', () => switchTab('browser'));
         if (btnTopbarAiDj) btnTopbarAiDj.addEventListener('click', () => {
             switchTab('aidj');
             if (typeof toggleAlwaysOnMic === 'function') toggleAlwaysOnMic(true);
@@ -3754,6 +3763,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         originalSwitchTab(tabName, addToHistory);
     };
+    window.__swSwitchTab = switchTab;
 
     // -------------------------------------------------------------
     // FEATURE 4: PLAYBACK SPEED CONTROLLER (AUDIO & VIDEO)

@@ -10148,7 +10148,6 @@ html, body {
     z-index: 1199;
 }
 .sidebar-backdrop[hidden] { display: none; }
-.mobile-bottom-nav, .mob-tab-btn { display: none !important; }
 
 @media (min-width: 769px) {
     body.sidebar-collapsed .sp-grid-container { grid-template-columns: var(--sidebar-collapsed-width) 1fr; }
@@ -10216,3 +10215,308 @@ html, body {
     .floating-mini-player { bottom: calc(10px + env(safe-area-inset-bottom, 0px)); }
 }
 
+
+/* ==========================================================================
+   MOBILE BOTTOM NAVIGATION (restored) + IN-APP BROWSER
+   Added 2026-12-10. Nav height matches the floating mobile player offset
+   (bottom: calc(56px + safe-area)) so nothing overlaps.
+   ========================================================================== */
+.mobile-bottom-nav { display: none; }
+
+@media (max-width: 768px) {
+    .mobile-bottom-nav {
+        position: fixed;
+        bottom: 0; left: 0; right: 0;
+        height: calc(56px + max(10px, env(safe-area-inset-bottom, 0px)));
+        padding: 4px 2px max(10px, env(safe-area-inset-bottom, 0px));
+        background: rgba(10, 11, 16, 0.97);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
+        border-top: 1px solid var(--sp-border-subtle);
+        display: flex;
+        align-items: stretch;
+        z-index: 1000;
+    }
+    .mob-tab-btn {
+        flex: 1 1 0;
+        min-width: 0;
+        display: flex; flex-direction: column;
+        align-items: center; justify-content: center;
+        gap: 2px;
+        background: none; border: none;
+        color: var(--sp-text-sub);
+        font-family: var(--font-sp);
+        font-size: 9px; font-weight: 600;
+        padding: 2px 0;
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    .mob-tab-btn svg { width: 20px; height: 20px; flex-shrink: 0; }
+    .mob-tab-btn span {
+        max-width: 100%;
+        overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .mob-tab-btn.active { color: var(--sp-green-bright); }
+    .mob-tab-btn.active svg { filter: drop-shadow(0 0 6px rgba(30, 215, 96, 0.55)); }
+    .floating-mini-player { bottom: calc(66px + env(safe-area-inset-bottom, 0px)); }
+}
+
+/* ---------- Browser panel ---------- */
+.tab-panel#tabBrowser.active {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    min-height: 0;
+    overflow: hidden;
+}
+.sw-browser {
+    position: relative;
+    flex: 1; min-height: 0;
+    display: flex; flex-direction: column;
+    background: var(--sp-bg-surface);
+    border: 1px solid var(--sp-border-subtle);
+    border-radius: var(--radius-lg);
+    overflow: hidden;
+}
+.sw-browser .hidden { display: none !important; }
+
+.swb-toolbar {
+    display: flex; align-items: center; gap: 6px;
+    padding: 8px 10px;
+    background: var(--sp-bg-card);
+    border-bottom: 1px solid var(--sp-border-subtle);
+    flex-shrink: 0;
+    position: relative; z-index: 30;
+}
+.swb-icon-btn {
+    width: 36px; height: 36px; flex-shrink: 0;
+    display: inline-flex; align-items: center; justify-content: center;
+    background: transparent; border: none; border-radius: var(--radius-full);
+    color: var(--sp-text-main); font-size: 17px; line-height: 1;
+    cursor: pointer; position: relative;
+    transition: var(--sp-ease);
+}
+.swb-icon-btn:hover { background: var(--sp-bg-card-hover); }
+.swb-icon-btn:disabled { opacity: 0.35; cursor: default; }
+.swb-icon-btn svg { width: 19px; height: 19px; }
+.swb-tab-count {
+    position: absolute; top: 1px; right: 1px;
+    min-width: 15px; height: 15px; padding: 0 4px;
+    background: var(--sp-green); color: #04150a;
+    border-radius: var(--radius-full);
+    font-size: 10px; font-weight: 800;
+    display: inline-flex; align-items: center; justify-content: center;
+}
+.swb-address-form { flex: 1; min-width: 0; }
+.swb-address-input {
+    width: 100%; height: 38px;
+    background: var(--sp-bg-black);
+    border: 1px solid var(--sp-border-subtle);
+    border-radius: var(--radius-full);
+    color: var(--sp-text-main);
+    font-family: var(--font-sp); font-size: 14px;
+    padding: 0 16px; outline: none;
+    transition: var(--sp-ease);
+}
+.swb-address-input:focus { border-color: var(--sp-green); }
+.swb-address-input::placeholder { color: var(--sp-text-mute); }
+
+.swb-menu {
+    position: absolute; top: 54px; right: 10px; z-index: 60;
+    width: min(280px, calc(100vw - 24px));
+    background: var(--sp-bg-card);
+    border: 1px solid var(--sp-border-subtle);
+    border-radius: var(--radius-md);
+    box-shadow: 0 16px 40px rgba(0,0,0,0.55);
+    padding: 6px;
+}
+.swb-menu-item {
+    width: 100%; display: flex; align-items: center; gap: 12px;
+    padding: 11px 12px; border-radius: 8px;
+    background: none; border: none;
+    color: var(--sp-text-main); font-family: var(--font-sp);
+    font-size: 14px; font-weight: 600; text-align: left;
+    cursor: pointer;
+}
+.swb-menu-item:hover { background: var(--sp-bg-card-hover); }
+.swb-menu-item .swb-menu-state { margin-left: auto; color: var(--sp-green-bright); font-size: 12px; font-weight: 800; }
+.swb-menu-sep { height: 1px; background: var(--sp-border-subtle); margin: 6px 4px; }
+
+.swb-viewport { flex: 1; min-height: 0; position: relative; background: #fff; }
+.swb-frame-wrap { position: absolute; inset: 0; overflow: hidden; background: #fff; }
+.swb-frame { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #fff; }
+.swb-loading-bar {
+    position: absolute; top: 0; left: 0; height: 3px; width: 40%;
+    background: linear-gradient(90deg, transparent, var(--sp-green-bright), transparent);
+    z-index: 25; animation: swbLoadSlide 1.1s ease-in-out infinite;
+}
+@keyframes swbLoadSlide {
+    0% { left: -40%; } 100% { left: 100%; }
+}
+
+.swb-blocked-hint {
+    position: absolute; left: 50%; transform: translateX(-50%);
+    bottom: 14px; z-index: 40;
+    display: flex; align-items: center; gap: 10px;
+    max-width: calc(100% - 24px);
+    background: rgba(10, 11, 16, 0.92);
+    border: 1px solid var(--sp-border-subtle);
+    border-radius: var(--radius-full);
+    color: var(--sp-text-main);
+    font-size: 13px; padding: 9px 8px 9px 16px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+}
+.swb-blocked-hint button {
+    flex-shrink: 0;
+    background: var(--sp-green); color: #04150a; border: none;
+    border-radius: var(--radius-full);
+    font-family: var(--font-sp); font-size: 13px; font-weight: 800;
+    padding: 7px 14px; cursor: pointer;
+}
+
+/* Browser home */
+.swb-home {
+    position: absolute; inset: 0; overflow-y: auto;
+    background: var(--sp-bg-black);
+    padding: 22px 18px 30px;
+    color: var(--sp-text-main);
+}
+.swb-home-logo {
+    display: flex; align-items: center; gap: 12px; margin-bottom: 6px;
+}
+.swb-home-logo-icon {
+    width: 46px; height: 46px; border-radius: 14px;
+    background: linear-gradient(135deg, var(--sp-green), #0ea5a4);
+    display: flex; align-items: center; justify-content: center; color: #04150a;
+}
+.swb-home-logo-icon svg { width: 26px; height: 26px; }
+.swb-home-title { font-size: 21px; font-weight: 800; }
+.swb-home-sub { color: var(--sp-text-sub); font-size: 13px; margin-bottom: 4px; }
+.swb-home-section-title {
+    font-size: 13px; font-weight: 800; letter-spacing: 0.06em;
+    color: var(--sp-text-sub); text-transform: uppercase;
+    margin: 22px 0 12px;
+}
+.swb-shortcuts { display: grid; grid-template-columns: repeat(auto-fill, minmax(72px, 1fr)); gap: 12px; }
+.swb-shortcut {
+    display: flex; flex-direction: column; align-items: center; gap: 8px;
+    background: none; border: none; cursor: pointer;
+    color: var(--sp-text-main); font-family: var(--font-sp);
+    font-size: 12px; font-weight: 600;
+}
+.swb-shortcut-icon {
+    width: 54px; height: 54px; border-radius: 16px;
+    background: var(--sp-bg-card);
+    border: 1px solid var(--sp-border-subtle);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px; font-weight: 800; color: var(--sp-green-bright);
+    transition: var(--sp-ease);
+}
+.swb-shortcut:hover .swb-shortcut-icon { background: var(--sp-bg-card-hover); transform: translateY(-2px); }
+.swb-home-empty { color: var(--sp-text-mute); font-size: 13px; }
+.swb-home-row {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    background: var(--sp-bg-card); border: 1px solid var(--sp-border-subtle);
+    border-radius: var(--radius-md);
+    padding: 12px 14px; margin-bottom: 8px;
+    color: var(--sp-text-main); font-family: var(--font-sp);
+    font-size: 14px; text-align: left; cursor: pointer;
+}
+.swb-home-row:hover { background: var(--sp-bg-card-hover); }
+.swb-home-row .swb-row-url { color: var(--sp-text-mute); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.swb-home-row-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.swb-home-row-del {
+    flex-shrink: 0; width: 32px; height: 32px;
+    background: none; border: none; border-radius: var(--radius-full);
+    color: var(--sp-text-mute); font-size: 15px; cursor: pointer;
+}
+.swb-home-row-del:hover { color: #ff5c5c; background: rgba(255,92,92,0.12); }
+
+/* Tab switcher + list overlays */
+.swb-overlay {
+    position: absolute; inset: 0; z-index: 50;
+    background: rgba(8, 9, 13, 0.97);
+    display: flex; flex-direction: column;
+    color: var(--sp-text-main);
+}
+.swb-overlay-head {
+    display: flex; align-items: center; gap: 10px;
+    padding: 12px 14px; flex-shrink: 0;
+    border-bottom: 1px solid var(--sp-border-subtle);
+}
+.swb-overlay-title { font-size: 16px; font-weight: 800; flex: 1; }
+.swb-overlay-body { flex: 1; overflow-y: auto; padding: 14px; }
+.swb-tabs-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.swb-tab-card {
+    background: var(--sp-bg-card); border: 1px solid var(--sp-border-subtle);
+    border-radius: var(--radius-md); padding: 12px;
+    min-height: 92px; display: flex; flex-direction: column; gap: 6px;
+    cursor: pointer; position: relative;
+}
+.swb-tab-card.active { border-color: var(--sp-green); }
+.swb-tab-card-title { font-size: 13px; font-weight: 700; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
+.swb-tab-card-url { font-size: 11px; color: var(--sp-text-mute); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.swb-tab-card-private { font-size: 11px; font-weight: 800; color: var(--sp-purple); }
+.swb-tab-card-close {
+    position: absolute; top: 6px; right: 6px;
+    width: 26px; height: 26px; border-radius: var(--radius-full);
+    background: rgba(255,255,255,0.08); border: none;
+    color: var(--sp-text-main); font-size: 13px; cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+}
+.swb-tab-card-close:hover { background: rgba(255,92,92,0.35); }
+.swb-newtab-btn {
+    width: 100%; margin-top: 14px; padding: 14px;
+    background: var(--sp-green); color: #04150a; border: none;
+    border-radius: var(--radius-md);
+    font-family: var(--font-sp); font-size: 15px; font-weight: 800;
+    cursor: pointer;
+}
+.swb-list-item {
+    display: flex; align-items: center; gap: 12px; width: 100%;
+    background: var(--sp-bg-card); border: 1px solid var(--sp-border-subtle);
+    border-radius: var(--radius-md); padding: 12px 14px; margin-bottom: 8px;
+    color: var(--sp-text-main); font-family: var(--font-sp); font-size: 14px;
+    text-align: left; cursor: pointer;
+}
+.swb-list-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.swb-list-item-url { color: var(--sp-text-mute); font-size: 12px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+.sw-browser:fullscreen { background: #000; border-radius: 0; border: none; }
+.sw-browser:-webkit-full-screen { background: #000; }
+
+@media (max-width: 768px) {
+    .sw-browser { border-radius: 0; border: none; border-bottom: 1px solid var(--sp-border-subtle); }
+    .tab-panel#tabBrowser.active { height: calc(100dvh - 56px - env(safe-area-inset-bottom, 0px)); }
+}
+
+/* In-app browser loading bar */
+.swb-loadingbar { height: 3px; overflow: hidden; flex-shrink: 0; background: transparent; }
+.swb-loadingbar-fill { height: 100%; width: 40%; background: linear-gradient(90deg, transparent, var(--sp-green), transparent); animation: swb-loadslide 1.1s ease-in-out infinite; }
+@keyframes swb-loadslide { 0% { transform: translateX(-110%); } 100% { transform: translateX(360%); } }
+
+/* Sidebar width vars (referenced by grid rules above but never defined) */
+:root {
+    --sidebar-width: 260px;
+    --sidebar-collapsed-width: 76px;
+}
+
+/* Browser panel desktop placement: the % height chain is indefinite on
+   desktop (section height is content-driven), and in-flow offset is
+   unreliable. Fixed positioning between topbar / sidebar / player is
+   deterministic. Mobile keeps the in-flow layout (definite chain there). */
+@media (min-width: 769px) {
+    .tab-panel#tabBrowser.active {
+        position: fixed;
+        top: 114px;
+        left: 276px;
+        right: 8px;
+        bottom: 94px;
+        height: auto;
+        z-index: 50;
+    }
+    body.sidebar-collapsed .tab-panel#tabBrowser.active { left: 92px; }
+}
+@media (min-width: 769px) and (max-width: 1023px) {
+    .tab-panel#tabBrowser.active { left: 92px; }
+}
