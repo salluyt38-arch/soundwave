@@ -229,6 +229,17 @@
         if (!opts.skipStack) {
             if (tab.stack[tab.stack.length - 1] !== url) tab.stack.push(url);
         }
+        if (window.SoundWaveNative && typeof window.SoundWaveNative.openBrowser === 'function') {
+            // Native Android browser: top-level WebView navigation in
+            // BrowserActivity. Sites that send X-Frame-Options / CSP
+            // frame-ancestors (Google, YouTube, ...) refuse iframe embedding
+            // with net::ERR_BLOCKED_BY_RESPONSE — no WebViewClient setting can
+            // override response headers for a subframe. Top-level loads are
+            // not framed, so they work. Iframe path below is web-only fallback.
+            pushHistory(tab, url);
+            try { window.SoundWaveNative.openBrowser(url); } catch (e) {}
+            return;
+        }
         tab.iframe.src = url;
         setLoading(tab, true);
         if (tab.loadTimer) clearTimeout(tab.loadTimer);
@@ -538,7 +549,10 @@
         });
         if (actExt) actExt.addEventListener('click', function () {
             var t = activeTab();
-            if (t && t.url) window.open(t.url, '_blank', 'noopener');
+            if (t && t.url) {
+                if (window.SoundWaveNative && window.SoundWaveNative.openBrowser) window.SoundWaveNative.openBrowser(t.url);
+                else window.open(t.url, '_blank', 'noopener');
+            }
             closeMenu();
         });
         if (actClear) actClear.addEventListener('click', function () {
@@ -551,7 +565,10 @@
 
         if (blockedOpenBtn) blockedOpenBtn.addEventListener('click', function () {
             var t = activeTab();
-            if (t && t.url) window.open(t.url, '_blank', 'noopener');
+            if (t && t.url) {
+                if (window.SoundWaveNative && window.SoundWaveNative.openBrowser) window.SoundWaveNative.openBrowser(t.url);
+                else window.open(t.url, '_blank', 'noopener');
+            }
         });
 
         // Overlay close buttons
