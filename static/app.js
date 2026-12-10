@@ -148,10 +148,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const tabPremium = document.getElementById('tabPremium');
     const tabAiDj = document.getElementById('tabAiDj');
     const sideNavAiDj = document.getElementById('sideNavAiDj');
-    const mobTabAiDj = document.getElementById('mobTabAiDj');
     const tabAppStore = document.getElementById('tabAppStore');
     const sideNavAppStore = document.getElementById('sideNavAppStore');
-    const mobTabAppStore = document.getElementById('mobTabAppStore');
     const btnTopbarAiDj = document.getElementById('btnTopbarAiDj');
     const viewportScroll = document.getElementById('viewportScroll');
 
@@ -163,12 +161,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const sideNavPremium = document.getElementById('sideNavPremium');
     const sideLikedBtn = document.getElementById('sideLikedBtn');
 
-    const mobTabHome = document.getElementById('mobTabHome');
-    const mobTabSearch = document.getElementById('mobTabSearch');
-    const mobTabVideo = document.getElementById('mobTabVideo');
-    const mobTabMovies = document.getElementById('mobTabMovies');
-    const mobTabLibrary = document.getElementById('mobTabLibrary');
-    const mobTabPremium = document.getElementById('mobTabPremium');
 
     const btnPlayerWatchVideo = document.getElementById('btnPlayerWatchVideo');
     const btnModalWatchVideo = document.getElementById('btnModalWatchVideo');
@@ -347,14 +339,6 @@ document.addEventListener('DOMContentLoaded', () => {
     function switchTab(tabName, addToHistory = true) {
         activeTabName = tabName;
         const tabs = {
-            home: { panel: tabHome, sideLink: sideNavHome, mobBtn: mobTabHome },
-            search: { panel: tabSearch, sideLink: sideNavSearch, mobBtn: mobTabSearch },
-            video: { panel: tabVideo, sideLink: sideNavVideo, mobBtn: mobTabVideo },
-            movies: { panel: tabMovies, sideLink: sideNavMovies, mobBtn: mobTabMovies },
-            library: { panel: tabLibrary, sideLink: sideNavLibrary, mobBtn: mobTabLibrary },
-            premium: { panel: tabPremium, sideLink: sideNavPremium, mobBtn: mobTabPremium },
-            aidj: { panel: tabAiDj, sideLink: sideNavAiDj, mobBtn: mobTabAiDj },
-            appstore: { panel: tabAppStore, sideLink: sideNavAppStore, mobBtn: mobTabAppStore }
         };
 
         if (!tabs[tabName]) return;
@@ -363,7 +347,6 @@ document.addEventListener('DOMContentLoaded', () => {
         Object.keys(tabs).forEach(key => {
             if (tabs[key].panel) tabs[key].panel.classList.toggle('active', key === tabName);
             if (tabs[key].sideLink) tabs[key].sideLink.classList.toggle('active', key === tabName);
-            if (tabs[key].mobBtn) tabs[key].mobBtn.classList.toggle('active', key === tabName);
         });
 
         // Special highlight for sidebar Liked Card
@@ -417,7 +400,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sideNavLibrary) sideNavLibrary.addEventListener('click', () => switchTab('library'));
         if (sideNavPremium) sideNavPremium.addEventListener('click', () => switchTab('premium'));
         if (sideNavAiDj) sideNavAiDj.addEventListener('click', () => switchTab('aidj'));
-        if (mobTabAiDj) mobTabAiDj.addEventListener('click', () => switchTab('aidj'));
         if (btnTopbarAiDj) btnTopbarAiDj.addEventListener('click', () => {
             switchTab('aidj');
             if (typeof toggleAlwaysOnMic === 'function') toggleAlwaysOnMic(true);
@@ -429,13 +411,6 @@ document.addEventListener('DOMContentLoaded', () => {
         if (btnUserProfile) btnUserProfile.addEventListener('click', () => switchTab('premium'));
 
         // Mobile Bottom Nav Buttons
-        if (mobTabHome) mobTabHome.addEventListener('click', () => switchTab('home'));
-        if (mobTabSearch) mobTabSearch.addEventListener('click', () => switchTab('search'));
-        if (mobTabVideo) mobTabVideo.addEventListener('click', () => switchTab('video'));
-        if (mobTabMovies) mobTabMovies.addEventListener('click', () => switchTab('movies'));
-        if (mobTabAppStore) mobTabAppStore.addEventListener('click', () => switchTab('appstore'));
-        if (mobTabLibrary) mobTabLibrary.addEventListener('click', () => switchTab('library'));
-        if (mobTabPremium) mobTabPremium.addEventListener('click', () => switchTab('premium'));
 
         // Watch Video Toggles from Audio Player
         if (btnPlayerWatchVideo) btnPlayerWatchVideo.addEventListener('click', switchToVideoFromAudio);
@@ -6152,4 +6127,72 @@ document.addEventListener('DOMContentLoaded', () => {
             window.startWebVoiceFallback(inputId);
         }
     };
-    
+
+/* ===== SoundWave Sidebar Controller (desktop collapse + mobile drawer) ===== */
+(function () {
+    var toggleBtn = document.getElementById('sidebarToggle');
+    var closeBtn = document.getElementById('sidebarCloseBtn');
+    var backdrop = document.getElementById('sidebarBackdrop');
+    if (!toggleBtn) return;
+    var MOBILE = '(max-width: 768px)';
+    function isMobile() { return window.matchMedia(MOBILE).matches; }
+    function setExpanded(v) { toggleBtn.setAttribute('aria-expanded', v ? 'true' : 'false'); }
+    function openDrawer() {
+        document.body.classList.add('sidebar-open');
+        if (backdrop) backdrop.hidden = false;
+        setExpanded(true);
+    }
+    function closeDrawer() {
+        if (!document.body.classList.contains('sidebar-open')) return;
+        document.body.classList.remove('sidebar-open');
+        if (backdrop) backdrop.hidden = true;
+        setExpanded(false);
+    }
+    function toggleSidebar() {
+        if (isMobile()) {
+            document.body.classList.contains('sidebar-open') ? closeDrawer() : openDrawer();
+        } else {
+            var collapsed = document.body.classList.toggle('sidebar-collapsed');
+            setExpanded(!collapsed);
+            try { localStorage.setItem('sw-sidebar-collapsed', collapsed ? '1' : '0'); } catch (e) {}
+        }
+    }
+    toggleBtn.addEventListener('click', toggleSidebar);
+    if (closeBtn) closeBtn.addEventListener('click', closeDrawer);
+    if (backdrop) backdrop.addEventListener('click', closeDrawer);
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closeDrawer(); });
+    document.querySelectorAll('.sp-sidebar .side-link, .sp-sidebar .side-sub-link, .sp-sidebar .side-liked-card').forEach(function (el) {
+        el.addEventListener('click', function () { if (isMobile()) closeDrawer(); });
+    });
+    document.querySelectorAll('.sp-sidebar .side-sub-link').forEach(function (el) {
+        el.addEventListener('click', function () {
+            var targetId = el.getAttribute('data-lib-target');
+            if (typeof switchTab === 'function') switchTab('library');
+            setTimeout(function () {
+                var t = targetId && document.getElementById(targetId);
+                if (t) t.click();
+            }, 80);
+        });
+    });
+    var startX = null, startY = null;
+    document.addEventListener('touchstart', function (e) {
+        if (e.touches.length !== 1) return;
+        startX = e.touches[0].clientX; startY = e.touches[0].clientY;
+    }, { passive: true });
+    document.addEventListener('touchend', function (e) {
+        if (startX === null) return;
+        var t = e.changedTouches[0], dx = t.clientX - startX, dy = Math.abs(t.clientY - startY);
+        var drawerOpen = document.body.classList.contains('sidebar-open');
+        if (dy < 60 && !drawerOpen && startX < 24 && dx > 60) openDrawer();
+        else if (dy < 60 && drawerOpen && dx < -60) closeDrawer();
+        startX = null;
+    }, { passive: true });
+    try {
+        if (!isMobile() && localStorage.getItem('sw-sidebar-collapsed') === '1') {
+            document.body.classList.add('sidebar-collapsed'); setExpanded(false);
+        }
+    } catch (e) {}
+    window.addEventListener('resize', function () { if (!isMobile()) closeDrawer(); });
+    window.SWSidebar = { open: openDrawer, close: closeDrawer, toggle: toggleSidebar };
+})();
+

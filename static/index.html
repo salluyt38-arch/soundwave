@@ -70,7 +70,11 @@
         <!-- MAIN LAYOUT -->
         <div class="sp-grid-container">
             <!-- LEFT SIDEBAR (Desktop) -->
-            <aside class="sp-sidebar">
+            <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+            <aside class="sp-sidebar" id="appSidebar" aria-label="SoundWave navigation">
+                <button class="sidebar-close-btn" id="sidebarCloseBtn" type="button" aria-label="Close navigation">
+                    <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
                 <div class="sidebar-brand">
                     <div class="brand-logo">
                         <svg viewBox="0 0 24 24" width="32" height="32" fill="currentColor">
@@ -82,13 +86,14 @@
                 </div>
 
                 <nav class="sidebar-menu">
-                    <button class="side-link active" data-tab="home" id="sideNavHome">
+                    <div class="nav-section-label" aria-hidden="true">MAIN</div>
+                    <button class="side-link active" data-tab="home" id="sideNavHome" data-tip="Home" title="Home">
                         <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
                             <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
                         </svg>
                         <span>Home</span>
                     </button>
-                    <button class="side-link" data-tab="aidj" id="sideNavAiDj">
+                    <button class="side-link" data-tab="aidj" id="sideNavAiDj" data-tip="AI DJ & Voice DJ" title="AI DJ & Voice DJ">
                         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
                             <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z" fill="#a855f7"></path>
                             <path d="M19 10v2a7 7 0 0 1-14 0v-2"></path>
@@ -98,32 +103,46 @@
                         <span>AI DJ & Voice</span>
                         <span class="nav-ai-glow-tag">DJ</span>
                     </button>
-                    <button class="side-link" data-tab="search" id="sideNavSearch">
+                    <button class="side-link" data-tab="search" id="sideNavSearch" data-tip="Search" title="Search">
                         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5">
                             <circle cx="11" cy="11" r="8"></circle>
                             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
                         </svg>
                         <span>Search</span>
                     </button>
-                    <button class="side-link" data-tab="library" id="sideNavLibrary">
+                    <div class="nav-section-label" aria-hidden="true">LIBRARY</div>
+                    <button class="side-link" data-tab="library" id="sideNavLibrary" data-tip="My Library" title="My Library">
                         <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
                             <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/>
                         </svg>
-                        <span>Your Library</span>
+                        <span>My Library</span>
                     </button>
-                    <button class="side-link" data-tab="video" id="sideNavVideo">
+                    <button class="side-sub-link" type="button" data-lib-target="libViewPlaylists" data-tip="Playlists">
+                        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+                        <span>Playlists</span>
+                    </button>
+                    <button class="side-sub-link" type="button" data-lib-target="libViewLiked" data-tip="Favorites">
+                        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                        <span>Favorites</span>
+                    </button>
+                    <button class="side-sub-link" type="button" data-lib-target="libViewRecent" data-tip="Recently Played">
+                        <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+                        <span>Recently Played</span>
+                    </button>
+                    <button class="side-link" data-tab="video" id="sideNavVideo" data-tip="SoundWave Videos" title="SoundWave Videos">
                         <svg viewBox="0 0 24 24" width="22" height="22" fill="#1DB954">
                             <path d="M17 10.5V7c0-.55-.45-1-1-1H4c-.55 0-1 .45-1 1v10c0 .55.45 1 1 1h12c.55 0 1-.45 1-1v-3.5l4 4v-11l-4 4zM14 13h-3v3H9v-3H6v-2h3V8h2v3h3v2z"/>
                         </svg>
                         <span>SoundWave Videos</span>
                     </button>
-                    <button class="side-link" data-tab="movies" id="sideNavMovies">
+                    <button class="side-link" data-tab="movies" id="sideNavMovies" data-tip="Movies" title="Movies">
                         <svg viewBox="0 0 24 24" width="22" height="22" fill="#E50914">
                             <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4zM8 17H6v-2h2v2zm0-4H6v-2h2v2zm0-4H6V7h2v2zm10 8h-8v-2h8v2zm0-4h-8v-2h8v2zm0-4h-8V7h8v2z"/>
                         </svg>
                         <span>Movies</span>
                     </button>
-                    <button class="side-link" data-tab="appstore" id="sideNavAppStore">
+                    <div class="nav-section-label" aria-hidden="true">SERVICES</div>
+                    <button class="side-link" data-tab="appstore" id="sideNavAppStore" data-tip="Services HUB" title="Services HUB">
                         <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
                             <rect x="3" y="3" width="7" height="7" rx="2"></rect>
                             <rect x="14" y="3" width="7" height="7" rx="2"></rect>
@@ -133,13 +152,14 @@
                         <span>Services</span>
                         <span class="nav-ai-glow-tag" style="background: linear-gradient(135deg, #10b981, #06b6d4); color: #fff;">HUB</span>
                     </button>
-                    <button class="side-link" data-tab="sports" id="sideNavSports">
+                    <button class="side-link" data-tab="sports" id="sideNavSports" data-tip="Sports" title="Sports">
                         <svg viewBox="0 0 24 24" width="22" height="22" fill="#1DB954">
                             <path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17.93c-3.95-.49-7-3.85-7-7.93 0-.62.08-1.21.21-1.79L9 15v1c0 1.1.9 2 2 2v1.93zm6.9-2.54c-.26-.81-1-1.39-1.9-1.39h-1v-3c0-.55-.45-1-1-1H8v-2h2c.55 0 1-.45 1-1V7h2c1.1 0 2-.9 2-2v-.41c2.93 1.19 5 4.06 5 7.41 0 2.08-.8 3.97-2.1 5.39z"/>
                         </svg>
                         <span>Sports</span>
                     </button>
-                    <button class="side-link" data-tab="premium" id="sideNavPremium">
+                    <div class="nav-section-label" aria-hidden="true">ACCOUNT</div>
+                    <button class="side-link" data-tab="premium" id="sideNavPremium" data-tip="Premium" title="Premium">
                         <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
                             <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
                         </svg>
@@ -188,6 +208,9 @@
             <section class="sp-main-view">
                 <!-- Top Sticky Header -->
                 <header class="sp-topbar">
+                    <button class="sidebar-toggle-btn" id="sidebarToggle" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="appSidebar">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+                    </button>
                     <div class="mobile-topbar-brand">
                         <svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor">
                             <circle cx="12" cy="12" r="11" fill="#1DB954"/>
@@ -2411,62 +2434,6 @@
                 </div>
             </div>
         </footer>
-
-        <!-- MOBILE BOTTOM NAVIGATION (Native Spotify Mobile App Style) -->
-        <nav class="mobile-bottom-nav">
-            <button class="mob-tab-btn active" data-tab="home" id="mobTabHome">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                    <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
-                </svg>
-                <span>Home</span>
-            </button>
-            <button class="mob-tab-btn" data-tab="aidj" id="mobTabAiDj">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                    <path d="M12 1a4 4 0 0 0-4 4v7a4 4 0 0 0 8 0V5a4 4 0 0 0-4-4zm6 11a6 6 0 0 1-12 0H4a8 8 0 0 0 7 7.93V22h2v-2.07A8 8 0 0 0 20 12h-2z"/>
-                </svg>
-                <span>AI DJ</span>
-            </button>
-            <button class="mob-tab-btn" data-tab="search" id="mobTabSearch">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <circle cx="11" cy="11" r="8"></circle>
-                    <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-                </svg>
-                <span>Search</span>
-            </button>
-            <button class="mob-tab-btn" data-tab="video" id="mobTabVideo">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="#FF0000">
-                    <path d="M21.58 7.19a2.5 2.5 0 0 0-1.76-1.77C18.26 5 12 5 12 5s-6.26 0-7.82.42c-.86.23-1.54.91-1.76 1.77C2 8.75 2 12 2 12s0 3.25.42 4.81c.23.86.91 1.54 1.76 1.77C5.74 19 12 19 12 19s6.26 0 7.82-.42c.86-.23 1.54-.91 1.76-1.77.42-1.56.42-4.81.42-4.81s0-3.25-.42-4.81zM10 15V9l5.2 3-5.2 3z"/>
-                </svg>
-                <span>Videos</span>
-            </button>
-            <button class="mob-tab-btn" data-tab="movies" id="mobTabMovies">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="#E50914">
-                    <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z"/>
-                </svg>
-                <span>Movies</span>
-            </button>
-            <button class="mob-tab-btn" data-tab="appstore" id="mobTabAppStore">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2">
-                    <rect x="3" y="3" width="7" height="7" rx="2"></rect>
-                    <rect x="14" y="3" width="7" height="7" rx="2"></rect>
-                    <rect x="14" y="14" width="7" height="7" rx="2"></rect>
-                    <rect x="3" y="14" width="7" height="7" rx="2"></rect>
-                </svg>
-                <span>Services</span>
-            </button>
-            <button class="mob-tab-btn" data-tab="library" id="mobTabLibrary">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                    <path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm0 14H8V4h12v12z"/>
-                </svg>
-                <span>Library</span>
-            </button>
-            <button class="mob-tab-btn" data-tab="premium" id="mobTabPremium">
-                <svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
-                    <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
-                </svg>
-                <span>Premium</span>
-            </button>
-        </nav>
 
         <!-- Hidden Native Audio Engine -->
         <audio id="audioPlaybackEngine" preload="auto" playsinline webkit-playsinline x-webkit-airplay="allow"></audio>
