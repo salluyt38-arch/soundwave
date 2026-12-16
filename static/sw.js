@@ -1,5 +1,5 @@
-// SoundWave Progressive Web App Service Worker - V40 Auto-Purge
-const CACHE_NAME = 'soundwave-cache-v40';
+// SoundWave Progressive Web App Service Worker - V41 Auto-Purge
+const CACHE_NAME = 'soundwave-cache-v41';
 
 self.addEventListener('install', (event) => {
     self.skipWaiting();
