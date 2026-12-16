@@ -198,6 +198,29 @@
     });
   }
 
+  // Background playback: Media Session API se gaana screen-off / app-switch par bhi
+  // chalta rehta hai aur lock-screen / notification par controls dikhte hain.
+  function updateMediaSession(t) {
+    if (!('mediaSession' in navigator) || !t) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: t.title || 'SoundWave Shorts',
+        artist: t.artist || 'SoundWave',
+        album: 'SoundWave Shorts',
+        artwork: t.thumb ? [{ src: t.thumb, sizes: '500x500', type: 'image/jpeg' }] : []
+      });
+      navigator.mediaSession.playbackState = audio.paused ? 'paused' : 'playing';
+    } catch (e) {}
+  }
+  if ('mediaSession' in navigator) {
+    try {
+      navigator.mediaSession.setActionHandler('play', function () { play(current < 0 ? 0 : current); });
+      navigator.mediaSession.setActionHandler('pause', function () { audio.pause(); setPlayingUI(); });
+      navigator.mediaSession.setActionHandler('nexttrack', function () { goTo(current + 1); });
+      navigator.mediaSession.setActionHandler('previoustrack', function () { goTo(current - 1); });
+    } catch (e) {}
+  }
+
   function play(i) {
     var t = tracks[i];
     if (!t) return;
@@ -215,7 +238,7 @@
       audio.src = src;
       return audio.play();
     }).then(function () {
-      if (token === playToken) setPlayingUI();
+      if (token === playToken) { setPlayingUI(); updateMediaSession(t); }
     }).catch(function () {
       if (token !== playToken) return;
       toast('Ye gaana play nahi hua, agla chal raha hai');
@@ -239,8 +262,8 @@
     el.querySelector('.progress').style.width = (audio.currentTime / audio.duration * 100) + '%';
   });
   audio.addEventListener('ended', function () { goTo(current + 1); });
-  audio.addEventListener('pause', setPlayingUI);
-  audio.addEventListener('playing', setPlayingUI);
+  audio.addEventListener('pause', function () { setPlayingUI(); updateMediaSession(tracks[current]); });
+  audio.addEventListener('playing', function () { setPlayingUI(); updateMediaSession(tracks[current]); });
 
   var observer = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
