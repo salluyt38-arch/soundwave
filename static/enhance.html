@@ -21,6 +21,10 @@
   .btn:active{transform:scale(.98)}
   .btn.secondary{background:#22223a;font-size:15px;padding:13px}
   .btn:disabled{opacity:.45}
+  a.btn{text-align:center;text-decoration:none}
+  .vh{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0;padding:0;margin:-1px}
+  .drop{display:block}
+  .dlhint{display:none;text-align:center;color:#7d7d95;font-size:12.5px;margin-top:8px;line-height:1.6}
   .stage{position:relative;border-radius:20px;overflow:hidden;background:#000;margin-top:14px;display:none;touch-action:none;user-select:none}
   .stage canvas{display:block;width:100%;height:auto}
   #afterCanvas{position:absolute;inset:0}
@@ -47,12 +51,12 @@
     <div class="sub" style="margin-top:6px">Owner: Sallu</div>
   </header>
 
-  <div class="drop" id="drop">
+  <label class="drop" id="drop" for="fileInput">
     <div class="big">📸</div>
-    <p><b>Photo choose karo</b></p>
-    <small>Photo daalo, phir AI HD button dabao</small>
-  </div>
-  <input type="file" id="fileInput" accept="image/*" hidden>
+    <p><b>📤 Photo upload karo</b></p>
+    <small>Yahan tap karke gallery se photo choose karo</small>
+    <input type="file" id="fileInput" class="vh" accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp">
+  </label>
   <button class="btn secondary" id="sampleBtn">🖼️ Sample photo se test karo</button>
 
   <div class="stage" id="stage">
@@ -71,7 +75,9 @@
 
   <button class="btn" id="aiBtn" style="display:none">🤖 AI HD Karo</button>
   <p class="note" id="aiNote" style="display:none;margin-top:8px">Pehli baar AI model download hoga (~2.4–4.9 MB), phir phone me hi chalega. Photo bahar nahi jati.</p>
-  <button class="btn" id="aiDlBtn" style="display:none">⬇️ AI HD Download</button>
+  <a class="btn" id="aiDlBtn" style="display:none" download="soundwave-ai-hd.jpg" target="_blank" rel="noopener">⬇️ AI HD Download</a>
+  <button class="btn secondary" id="shareBtn" style="display:none">📤 Share / Save karo</button>
+  <p class="dlhint" id="dlHint">Agar download shuru na ho to photo khulne par uspar <b>long-press karke "Save image"</b> dabao, ya upar wala Share button use karo.</p>
   <button class="btn secondary" id="newBtn" style="display:none">🔄 Nayi photo lo</button>
 
   <p class="note">🔒 Photo aapke phone se bahar nahi jati — saara kaam isi page me hota hai.<br>
@@ -87,18 +93,31 @@ var drop=$('drop'),fileInput=$('fileInput'),sampleBtn=$('sampleBtn'),
  stage=$('stage'),beforeC=$('beforeCanvas'),afterC=$('afterCanvas'),
  divider=$('divider'),scan=$('scan'),processing=$('processing'),
  barFill=$('barFill'),procText=$('procText'),newBtn=$('newBtn'),toastEl=$('toast'),
- aiBtn=$('aiBtn'),aiNote=$('aiNote'),aiDlBtn=$('aiDlBtn');
+ aiBtn=$('aiBtn'),aiNote=$('aiNote'),aiDlBtn=$('aiDlBtn'),shareBtn=$('shareBtn'),dlHint=$('dlHint');
 
-var source=null,sourceW=0,sourceH=0,busy=false,aiCanvas=null;
+var source=null,sourceW=0,sourceH=0,busy=false,aiCanvas=null,aiBlob=null,aiUrl=null;
 function clamp(v){return v<0?0:v>255?255:v;}
 function toast(m){toastEl.textContent=m;toastEl.classList.add('show');
  clearTimeout(toast._t);toast._t=setTimeout(function(){toastEl.classList.remove('show');},2800);}
 function yieldUI(){return new Promise(function(r){setTimeout(r,0);});}
 
 /* ---------- loading (EXIF-safe) ---------- */
-drop.addEventListener('click',function(){fileInput.click();});
-fileInput.addEventListener('change',function(){
- if(fileInput.files&&fileInput.files[0])loadFile(fileInput.files[0]);});
+/* Upload: asli <label for> hai, isliye tap par picker khulta hai (WebView me bhi).
+   JS se hidden input par click() kuch in-app browsers block kar dete hain. */
+var lastPickAt=0;
+function handlePick(){
+ var f=fileInput.files&&fileInput.files[0];
+ fileInput.value=''; /* reset: wahi photo dobara bhi choose ho sake */
+ if(!f)return;
+ var now=Date.now(); if(now-lastPickAt<600)return; lastPickAt=now;
+ if(f.size>30*1024*1024){toast('⚠️ Photo bahut badi hai (30MB se zyada) — chhoti photo lo');return;}
+ var okType=/^image\//.test(f.type||'')||/\.(jpe?g|png|webp|heic|heif|gif|bmp)$/i.test(f.name||'');
+ if(!okType){toast('⚠️ Ye photo file nahi lagti — gallery se photo choose karo');return;}
+ toast('📸 Photo load ho rahi hai…');
+ loadFile(f);
+}
+fileInput.addEventListener('change',handlePick);
+fileInput.addEventListener('input',handlePick);
 ['dragover','dragenter'].forEach(function(ev){
  drop.addEventListener(ev,function(e){e.preventDefault();drop.classList.add('over');});});
 ['dragleave','drop'].forEach(function(ev){
@@ -107,7 +126,6 @@ drop.addEventListener('drop',function(e){
  var f=e.dataTransfer&&e.dataTransfer.files&&e.dataTransfer.files[0];if(f)loadFile(f);});
 
 async function loadFile(f){
- if(!/^image\//.test(f.type)){toast('Ye photo file nahi hai');return;}
  try{
   var bmp=null;
   if(window.createImageBitmap){
@@ -119,7 +137,7 @@ async function loadFile(f){
  }catch(e){
   var url=URL.createObjectURL(f),i=new Image();
   i.onload=function(){setSource(i,i.naturalWidth,i.naturalHeight);};
-  i.onerror=function(){toast('Photo khul nahi payi, dusri try karo');};
+  i.onerror=function(){toast('⚠️ Photo khul nahi payi — JPG/PNG photo try karo');};
   i.src=url;
  }
 }
@@ -160,14 +178,15 @@ function setSource(src,w,h){
  stage.style.display='block';
  drop.style.display='none';sampleBtn.style.display='none';
  newBtn.style.display='block';
- aiBtn.style.display='block';aiNote.style.display='block';aiDlBtn.style.display='none';
+ aiBtn.style.display='block';aiNote.style.display='block';
+ clearDownload();
  toast('🤖 Ab AI HD Karo button dabao');
 }
 newBtn.addEventListener('click',function(){
  if(busy)return;
  source=null;aiCanvas=null;
  stage.style.display='none';newBtn.style.display='none';
- aiBtn.style.display='none';aiNote.style.display='none';aiDlBtn.style.display='none';
+ aiBtn.style.display='none';aiNote.style.display='none';clearDownload();
  drop.style.display='block';sampleBtn.style.display='block';fileInput.value='';
 });
 
@@ -339,7 +358,7 @@ async function runAI(){
   afterC.width=OW;afterC.height=OH;
   afterC.getContext('2d').drawImage(outC,0,0);
   setDivider(35);
-  aiDlBtn.style.display='block';
+  prepareDownload(outC);
   setProgress(100,'🤖 AI HD ho gaya');
   toast('🤖 AI HD ho gaya! '+OW+'×'+OH+' — divider ghuma kar dekho');
  }catch(err){
@@ -350,15 +369,56 @@ async function runAI(){
  }
 }
 aiBtn.addEventListener('click',runAI);
-aiDlBtn.addEventListener('click',function(){
- if(!aiCanvas){toast('Pehle AI HD karo');return;}
- aiCanvas.toBlob(function(blob){
-  if(!blob){toast('⚠️ Download nahi ho paya');return;}
-  var a=document.createElement('a');a.href=URL.createObjectURL(blob);
-  a.download='soundwave-ai-hd.jpg';document.body.appendChild(a);a.click();a.remove();
-  setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
-  toast('⬇️ AI HD download ho gaya');
- },'image/jpeg',.94);
+
+/* ---------- Download (fast): blob AI khatm hote hi ek baar ban jata hai,
+   button asli <a download> hai, isliye tap par turant download shuru hota hai,
+   koi re-processing nahi. JPEG = chhoti file, tez save. ---------- */
+function clearDownload(){
+ if(aiUrl){try{URL.revokeObjectURL(aiUrl);}catch(e){} aiUrl=null;}
+ aiBlob=null;
+ aiDlBtn.removeAttribute('href');aiDlBtn.style.display='none';
+ shareBtn.style.display='none';dlHint.style.display='none';
+ aiDlBtn.textContent='⬇️ AI HD Download';
+}
+function fmtSize(n){
+ return n>1048576?(n/1048576).toFixed(1)+' MB':Math.max(1,Math.round(n/1024))+' KB';
+}
+function prepareDownload(canvas){
+ clearDownload();
+ var done=function(blob){
+  if(!blob){ /* toBlob fail: dataURL fallback */
+   try{
+    aiDlBtn.href=canvas.toDataURL('image/jpeg',.92);
+    aiDlBtn.style.display='block';dlHint.style.display='block';
+   }catch(e){toast('⚠️ Download taiyaar nahi ho paya');}
+   return;
+  }
+  aiBlob=blob;aiUrl=URL.createObjectURL(blob);
+  aiDlBtn.href=aiUrl;
+  aiDlBtn.textContent='⬇️ AI HD Download ('+fmtSize(blob.size)+')';
+  aiDlBtn.style.display='block';dlHint.style.display='block';
+  try{
+   var file=new File([blob],'soundwave-ai-hd.jpg',{type:'image/jpeg'});
+   if(navigator.canShare&&navigator.canShare({files:[file]}))
+    shareBtn.style.display='block';
+  }catch(e){}
+ };
+ if(canvas.toBlob)canvas.toBlob(done,'image/jpeg',.92);else done(null);
+}
+aiDlBtn.addEventListener('click',function(e){
+ if(!aiDlBtn.getAttribute('href')){
+  e.preventDefault();toast('Pehle AI HD karo, phir download milega');return;
+ }
+ toast('⬇️ Download shuru ho raha hai…');
+ /* download attribute na chale (kuch WebView) to target=_blank se photo
+    naye tab me khulegi — wahan long-press karke save kar sakte ho. */
+});
+shareBtn.addEventListener('click',async function(){
+ if(!aiBlob){toast('Pehle AI HD karo');return;}
+ try{
+  var file=new File([aiBlob],'soundwave-ai-hd.jpg',{type:'image/jpeg'});
+  await navigator.share({files:[file],title:'SoundWave AI HD Photo'});
+ }catch(e){ /* user ne cancel kiya ya share fail — chup raho */ }
 });
 })();
 </script>
