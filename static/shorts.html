@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>SoundWave Shorts — Swipe • Play • Share</title>
+<meta name="description" content="SoundWave Shorts: full-screen vertical music feed. Swipe karo, gaana suno, like aur share karo. Owner: Sallu">
+<link rel="icon" href="icon.svg">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{height:100%;background:#000;color:#fff;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden}
+  #feed{height:100dvh;overflow-y:auto;scroll-snap-type:y mandatory;scrollbar-width:none}
+  #feed::-webkit-scrollbar{display:none}
+  .short{position:relative;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#0a0a0a}
+  .short .bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(38px) brightness(.45);transform:scale(1.25)}
+  .short .art{position:relative;width:min(82vw,420px);aspect-ratio:1;border-radius:22px;object-fit:cover;box-shadow:0 24px 70px rgba(0,0,0,.75);animation:spinSlow 24s linear infinite paused}
+  .short.playing .art{animation-play-state:running}
+  @keyframes spinSlow{to{transform:rotate(360deg)}}
+  .meta{position:absolute;left:16px;right:92px;bottom:calc(28px + env(safe-area-inset-bottom));z-index:3;text-shadow:0 2px 10px rgba(0,0,0,.8)}
+  .meta .brand{font-size:12px;font-weight:800;letter-spacing:.14em;color:#1db954}
+  .meta h2{font-size:clamp(22px,6vw,34px);line-height:1.15;margin:6px 0 4px}
+  .meta p{color:#e8e8e8;font-size:15px}
+  .meta .hint{margin-top:10px;color:#cfcfcf;font-size:13px}
+  .rail{position:absolute;right:14px;bottom:calc(28px + env(safe-area-inset-bottom));z-index:3;display:flex;flex-direction:column;gap:18px;align-items:center}
+  .rail button{width:56px;height:56px;border-radius:50%;border:1px solid rgba(255,255,255,.25);background:rgba(0,0,0,.45);color:#fff;font-size:24px;cursor:pointer;display:flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+  .rail button.liked{background:#1db954;color:#000;border-color:#1db954}
+  .rail span{font-size:11px;font-weight:700;margin-top:-12px;text-shadow:0 1px 6px #000}
+  .playBtn{position:absolute;inset:0;z-index:2;background:transparent;border:none;cursor:pointer}
+  .playIcon{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:2;width:84px;height:84px;border-radius:50%;background:rgba(0,0,0,.55);border:2px solid rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;font-size:34px;pointer-events:none;transition:opacity .2s}
+  .short.playing .playIcon{opacity:0}
+  .progress{position:absolute;left:0;bottom:0;height:4px;background:#1db954;width:0;z-index:4}
+  header{position:fixed;top:0;left:0;right:0;z-index:10;display:flex;align-items:center;justify-content:space-between;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:linear-gradient(rgba(0,0,0,.65),transparent)}
+  header .logo{font-weight:900;font-size:20px;letter-spacing:.02em}
+  header .logo b{color:#1db954}
+  header a{color:#fff;text-decoration:none;font-weight:700;font-size:14px;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);padding:8px 14px;border-radius:999px}
+  #status{position:fixed;inset:0;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;z-index:5;text-align:center;padding:24px;background:#000}
+  #status button{background:#1db954;color:#000;border:none;font-weight:800;padding:12px 22px;border-radius:999px;cursor:pointer;font-size:15px}
+  .chips{position:fixed;top:calc(64px + env(safe-area-inset-top));left:0;right:0;z-index:10;display:flex;gap:8px;overflow-x:auto;padding:4px 16px;scrollbar-width:none}
+  .chips::-webkit-scrollbar{display:none}
+  .chip{flex:0 0 auto;background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.3);border-radius:999px;padding:7px 16px;font-size:13px;font-weight:700;cursor:pointer}
+  .chip.active{background:#1db954;color:#000;border-color:#1db954}
+  #toast{position:fixed;left:50%;bottom:110px;transform:translateX(-50%);background:rgba(20,20,20,.92);border:1px solid rgba(255,255,255,.2);padding:10px 18px;border-radius:999px;font-size:14px;z-index:20;opacity:0;transition:opacity .25s;pointer-events:none;white-space:nowrap}
+  #toast.show{opacity:1}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">Sound<b>Wave</b> Shorts</div>
+  <a href="/">&larr; Home</a>
+</header>
+<nav class="chips" id="chips" aria-label="Categories"></nav>
+<main id="feed" aria-label="SoundWave Shorts feed"></main>
+<div id="status"><div style="font-size:44px">🎵</div><p id="statusText">Gaane load ho rahe hain…</p></div>
+<div id="toast" role="status"></div>
+
+<script>
+(function () {
+  'use strict';
+  // Categories -> search queries for SoundWave backend (/api/search),
+  // jiska stream resolver JioSaavn ko pehle try karta hai (/api/stream).
+  var TERMS = [
+    { label: '🔥 Trending', q: 'bollywood trending hit songs' },
+    { label: '🎤 Arijit', q: 'arijit singh hit songs' },
+    { label: '🕺 Punjabi', q: 'punjabi hit songs' },
+    { label: '❤️ Romantic', q: 'bollywood romantic songs' },
+    { label: '🎧 Lo-Fi', q: 'lofi bollywood songs' },
+    { label: '🌍 Pop', q: 'pop hit songs' },
+    { label: '🕌 Sufi', q: 'sufi romantic songs' }
+  ];
+  // Same backend detection as homepage (static/app.js): same-origin par
+  // relative URLs, warna live Render backend.
+  var host = window.location.hostname;
+  var isSameOriginBackend = (
+    host === 'localhost' || host === '127.0.0.1' || host === '' ||
+    window.location.port === '5000' ||
+    host.endsWith('onrender.com') || host.endsWith('koyeb.app') ||
+    host.endsWith('railway.app') || host.endsWith('hf.space') ||
+    host.endsWith('trycloudflare.com') ||
+    /^10\./.test(host) || /^192\.168\./.test(host) ||
+    /^172\.(1[6-9]|2[0-9]|3[0-1])\./.test(host)
+  );
+  var API_BASE = isSameOriginBackend ? '' : (function () {
+    try { return (window.localStorage && window.localStorage.getItem('soundwave_backend_url')) || 'https://soundwave-5y5z.onrender.com'; }
+    catch (e) { return 'https://soundwave-5y5z.onrender.com'; }
+  })();
+
+  var feed = document.getElementById('feed');
+  var statusEl = document.getElementById('status');
+  var statusText = document.getElementById('statusText');
+  var chipsEl = document.getElementById('chips');
+  var toastEl = document.getElementById('toast');
+  var audio = new Audio();
+  audio.preload = 'auto';
+  var tracks = [], current = -1, loading = false, term = TERMS[0].q, page = 0;
+  var useFallback = false; // backend fail ho to iTunes previews
+  var playToken = 0;
+  var liked = {};
+  try { liked = JSON.parse(localStorage.getItem('sw_shorts_liked') || '{}'); } catch (e) { liked = {}; }
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c];
+    });
+  }
+  function toast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(function () { toastEl.classList.remove('show'); }, 1800);
+  }
+
+  function renderChips() {
+    chipsEl.innerHTML = TERMS.map(function (t, i) {
+      return '<button class="chip' + (t.q === term ? ' active' : '') + '" data-i="' + i + '">' + esc(t.label) + '</button>';
+    }).join('');
+    Array.prototype.forEach.call(chipsEl.children, function (btn) {
+      btn.addEventListener('click', function () {
+        term = TERMS[Number(btn.dataset.i)].q;
+        renderChips();
+        load(true);
+      });
+    });
+  }
+
+  function cardHTML(t, i) {
+    var isLiked = !!liked[t.id];
+    var hint = t.source === 'backend'
+      ? '👆 Tap = play/pause • ⬆️ Swipe = agla gaana • Poora gaana (JioSaavn)'
+      : '👆 Tap = play/pause • ⬆️ Swipe = agla gaana • 30s preview';
+    return '<section class="short" data-i="' + i + '">' +
+      '<div class="bg" style="background-image:url(' + esc(t.thumb) + ')"></div>' +
+      '<img class="art" src="' + esc(t.thumb) + '" alt="' + esc(t.title) + '" loading="lazy">' +
+      '<div class="playIcon">▶</div>' +
+      '<button class="playBtn" aria-label="Play ya pause karo"></button>' +
+      '<div class="meta"><div class="brand">SOUNDWAVE SHORTS • OWNER: SALLU</div>' +
+      '<h2>' + esc(t.title) + '</h2><p>' + esc(t.artist) + (t.duration ? ' • ' + esc(t.duration) : '') + '</p>' +
+      '<p class="hint">' + hint + '</p></div>' +
+      '<div class="rail">' +
+      '<button class="likeBtn' + (isLiked ? ' liked' : '') + '" aria-label="Like">♥</button><span>Like</span>' +
+      '<button class="shareBtn" aria-label="Share">↗</button><span>Share</span>' +
+      '<button class="nextBtn" aria-label="Agla gaana">⬇</button><span>Next</span>' +
+      '</div><div class="progress"></div></section>';
+  }
+
+  function bindCard(el, t, i) {
+    el.querySelector('.playBtn').addEventListener('click', function () { toggle(i); });
+    el.querySelector('.likeBtn').addEventListener('click', function (ev) {
+      var btn = ev.currentTarget;
+      if (liked[t.id]) { delete liked[t.id]; btn.classList.remove('liked'); toast('Like hataya'); }
+      else { liked[t.id] = 1; btn.classList.add('liked'); toast('♥ Liked: ' + t.title); }
+      try { localStorage.setItem('sw_shorts_liked', JSON.stringify(liked)); } catch (e) {}
+    });
+    el.querySelector('.shareBtn').addEventListener('click', function () { share(t); });
+    el.querySelector('.nextBtn').addEventListener('click', function () { goTo(i + 1); });
+  }
+
+  function share(t) {
+    var url = location.origin + location.pathname + '#track-' + encodeURIComponent(t.id);
+    var data = { title: 'SoundWave Shorts', text: '🎵 ' + t.title + ' — ' + t.artist + ' | SoundWave Shorts par suno', url: url };
+    if (navigator.share) { navigator.share(data).catch(function () {}); return; }
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(data.text + ' ' + url).then(function () { toast('Link copy ho gaya 📋'); });
+    } else { toast(url); }
+  }
+
+  function setPlayingUI() {
+    Array.prototype.forEach.call(feed.children, function (el, i) {
+      el.classList.toggle('playing', i === current && !audio.paused);
+    });
+  }
+
+  // Backend track ka poora stream URL resolve karo. /api/stream pehle
+  // JioSaavn CDN try karta hai, phir YouTube, phir dobara Saavn.
+  // saavn_ prefixed id bhi as-is bhejta hai (server usey handle karta hai).
+  function resolveStream(t) {
+    if (t.streamUrl) return Promise.resolve(t.streamUrl);
+    if (t.previewUrl) return Promise.resolve(t.previewUrl);
+    var url = API_BASE + '/api/stream?id=' + encodeURIComponent(t.id) +
+      '&title=' + encodeURIComponent(t.title || '') +
+      '&channel=' + encodeURIComponent(t.artist || '');
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('stream ' + r.status);
+      return r.json();
+    }).then(function (data) {
+      if (!data || !data.streamUrl) throw new Error('no streamUrl');
+      t.streamUrl = data.streamUrl.indexOf('http') === 0 ? data.streamUrl : API_BASE + data.streamUrl;
+      return t.streamUrl;
+    });
+  }
+
+  // Stream na mile to usi gaane ka iTunes 30s preview dhoondo (fallback).
+  function itunesPreviewFor(t) {
+    var url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(t.title + ' ' + t.artist) +
+      '&media=music&entity=song&limit=1&country=IN';
+    return fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+      var hit = (data.results || [])[0];
+      if (hit && hit.previewUrl) { t.previewUrl = hit.previewUrl; return hit.previewUrl; }
+      throw new Error('no preview');
+    });
+  }
+
+  function play(i) {
+    var t = tracks[i];
+    if (!t) return;
+    if (current === i && audio.src) {
+      audio.play().then(setPlayingUI).catch(function () { setPlayingUI(); });
+      return;
+    }
+    current = i;
+    var token = ++playToken;
+    audio.pause();
+    setPlayingUI();
+    if (t.source === 'backend' && !t.streamUrl) toast('🎵 JioSaavn se load ho raha hai…');
+    resolveStream(t).catch(function () { return itunesPreviewFor(t); }).then(function (src) {
+      if (token !== playToken) return; // user aage badh gaya
+      audio.src = src;
+      return audio.play();
+    }).then(function () {
+      if (token === playToken) setPlayingUI();
+    }).catch(function () {
+      if (token !== playToken) return;
+      toast('Ye gaana play nahi hua, agla chal raha hai');
+      setPlayingUI();
+      setTimeout(function () { if (token === playToken) goTo(i + 1); }, 600);
+    });
+  }
+  function toggle(i) {
+    if (current === i && !audio.paused) { audio.pause(); setPlayingUI(); }
+    else { play(i); }
+  }
+  function goTo(i) {
+    if (i < 0) i = 0;
+    if (i >= tracks.length) { load(false); return; }
+    feed.children[i].scrollIntoView({ behavior: 'smooth' });
+  }
+
+  audio.addEventListener('timeupdate', function () {
+    var el = feed.children[current];
+    if (!el || !audio.duration) return;
+    el.querySelector('.progress').style.width = (audio.currentTime / audio.duration * 100) + '%';
+  });
+  audio.addEventListener('ended', function () { goTo(current + 1); });
+  audio.addEventListener('pause', setPlayingUI);
+  audio.addEventListener('playing', setPlayingUI);
+
+  var observer = new IntersectionObserver(function (entries) {
+    entries.forEach(function (en) {
+      if (en.isIntersecting && en.intersectionRatio > 0.6) {
+        var i = Number(en.target.dataset.i);
+        if (i !== current) play(i);
+        if (i >= tracks.length - 3) load(false);
+      }
+    });
+  }, { root: feed, threshold: [0.6] });
+
+  function appendTracks(fresh) {
+    var seen = {};
+    tracks.forEach(function (t) { seen[t.id] = 1; });
+    fresh = fresh.filter(function (t) { return t && t.id && t.title && t.thumb && !seen[t.id]; });
+    var start = tracks.length;
+    tracks = tracks.concat(fresh);
+    fresh.forEach(function (t, k) {
+      var wrap = document.createElement('div');
+      wrap.innerHTML = cardHTML(t, start + k);
+      var el = wrap.firstChild;
+      feed.appendChild(el);
+      bindCard(el, t, start + k);
+      observer.observe(el);
+    });
+    return fresh.length;
+  }
+
+  // Primary: SoundWave backend search (JioSaavn-backed stream playback).
+  function loadFromBackend() {
+    var url = API_BASE + '/api/search?q=' + encodeURIComponent(term) +
+      '&page=' + (page + 1) + '&limit=25';
+    return fetch(url).then(function (r) {
+      if (!r.ok) throw new Error('search ' + r.status);
+      return r.json();
+    }).then(function (data) {
+      var fresh = (data.results || []).filter(function (r) {
+        // Shorts me sirf single gaane: lambe jukebox/compilation hatao.
+        return !r.duration_sec || r.duration_sec <= 600;
+      }).map(function (r) {
+        return {
+          id: String(r.id), title: r.title, artist: r.channel || 'SoundWave Artist',
+          thumb: r.thumbnail, duration: r.duration || '',
+          source: 'backend', streamUrl: null, previewUrl: null
+        };
+      });
+      if (!fresh.length) throw new Error('empty results');
+      return appendTracks(fresh);
+    });
+  }
+
+  // Fallback: iTunes 30s previews (backend na mile / local file preview).
+  function loadFromItunes() {
+    var offset = page * 25;
+    var url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(term) +
+      '&media=music&entity=song&limit=25&offset=' + offset + '&country=IN';
+    return fetch(url).then(function (r) { return r.json(); }).then(function (data) {
+      var fresh = (data.results || []).filter(function (t) {
+        return t.previewUrl && t.artworkUrl100;
+      }).map(function (t) {
+        return {
+          id: 'itunes_' + t.trackId, title: t.trackName, artist: t.artistName,
+          thumb: t.artworkUrl100.replace('100x100bb.jpg', '600x600bb.jpg'),
+          duration: '', source: 'itunes', streamUrl: null, previewUrl: t.previewUrl
+        };
+      });
+      return appendTracks(fresh);
+    });
+  }
+
+  function load(reset) {
+    if (loading) return;
+    loading = true;
+    if (reset) {
+      page = 0; tracks = []; current = -1; useFallback = false;
+      feed.innerHTML = ''; audio.pause(); playToken++;
+      statusEl.style.display = 'flex';
+      statusText.textContent = 'Gaane load ho rahe hain…';
+    }
+    var attempt = useFallback ? loadFromItunes() : loadFromBackend().catch(function () {
+      useFallback = true;
+      page = 0;
+      return loadFromItunes();
+    });
+    attempt.then(function (added) {
+      page++;
+      loading = false;
+      if (tracks.length) { statusEl.style.display = 'none'; }
+      else { showError(); }
+      if (!added && tracks.length) toast('Aur gaane nahi mile');
+    }).catch(function () {
+      loading = false;
+      if (!tracks.length) showError();
+    });
+  }
+  function showError() {
+    statusEl.style.display = 'flex';
+    statusText.textContent = 'Gaane load nahi hue. Internet check karke dobara try karo.';
+    if (!document.getElementById('retryBtn')) {
+      var b = document.createElement('button');
+      b.id = 'retryBtn'; b.textContent = 'Dobara try karo';
+      b.addEventListener('click', function () { statusText.textContent = 'Gaane load ho rahe hain…'; load(true); });
+      statusEl.appendChild(b);
+    }
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key === 'ArrowDown') goTo(current + 1);
+    else if (e.key === 'ArrowUp') goTo(current - 1);
+    else if (e.key === ' ') { e.preventDefault(); toggle(current < 0 ? 0 : current); }
+  });
+
+  renderChips();
+  load(true);
+})();
+</script>
+</body>
+</html>
