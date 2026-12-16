@@ -51,12 +51,12 @@
     <div class="sub" style="margin-top:6px">Owner: Sallu</div>
   </header>
 
-  <label class="drop" id="drop" for="fileInput">
+  <div class="drop" id="drop">
     <div class="big">📸</div>
     <p><b>📤 Photo upload karo</b></p>
-    <small>Yahan tap karke gallery se photo choose karo</small>
-    <input type="file" id="fileInput" class="vh" accept="image/*,.heic,.heif,.jpg,.jpeg,.png,.webp">
-  </label>
+    <small>Neeche wale button par tap karke gallery se photo choose karo</small>
+    <input type="file" id="fileInput" accept="image/*" style="display:block;width:100%;margin-top:16px;padding:16px;background:#22223a;color:#fff;border:2px solid #7c5cff;border-radius:14px;font-size:16px;font-weight:700">
+  </div>
   <button class="btn secondary" id="sampleBtn">🖼️ Sample photo se test karo</button>
 
   <div class="stage" id="stage">
@@ -77,6 +77,7 @@
   <p class="note" id="aiNote" style="display:none;margin-top:8px">Pehli baar AI model download hoga (~2.4–4.9 MB), phir phone me hi chalega. Photo bahar nahi jati.</p>
   <a class="btn" id="aiDlBtn" style="display:none" download="soundwave-ai-hd.jpg" target="_blank" rel="noopener">⬇️ AI HD Download</a>
   <button class="btn secondary" id="shareBtn" style="display:none">📤 Share / Save karo</button>
+  <img id="resultImg" alt="AI HD photo" style="display:none;width:100%;border-radius:16px;margin-top:12px">
   <p class="dlhint" id="dlHint">Agar download shuru na ho to photo khulne par uspar <b>long-press karke "Save image"</b> dabao, ya upar wala Share button use karo.</p>
   <button class="btn secondary" id="newBtn" style="display:none">🔄 Nayi photo lo</button>
 
@@ -93,7 +94,7 @@ var drop=$('drop'),fileInput=$('fileInput'),sampleBtn=$('sampleBtn'),
  stage=$('stage'),beforeC=$('beforeCanvas'),afterC=$('afterCanvas'),
  divider=$('divider'),scan=$('scan'),processing=$('processing'),
  barFill=$('barFill'),procText=$('procText'),newBtn=$('newBtn'),toastEl=$('toast'),
- aiBtn=$('aiBtn'),aiNote=$('aiNote'),aiDlBtn=$('aiDlBtn'),shareBtn=$('shareBtn'),dlHint=$('dlHint');
+ aiBtn=$('aiBtn'),aiNote=$('aiNote'),aiDlBtn=$('aiDlBtn'),shareBtn=$('shareBtn'),dlHint=$('dlHint'),resultImg=$('resultImg');
 
 var source=null,sourceW=0,sourceH=0,busy=false,aiCanvas=null,aiBlob=null,aiUrl=null;
 function clamp(v){return v<0?0:v>255?255:v;}
@@ -377,7 +378,7 @@ function clearDownload(){
  if(aiUrl){try{URL.revokeObjectURL(aiUrl);}catch(e){} aiUrl=null;}
  aiBlob=null;
  aiDlBtn.removeAttribute('href');aiDlBtn.style.display='none';
- shareBtn.style.display='none';dlHint.style.display='none';
+ shareBtn.style.display='none';dlHint.style.display='none';resultImg.style.display='none';resultImg.removeAttribute('src');
  aiDlBtn.textContent='⬇️ AI HD Download';
 }
 function fmtSize(n){
@@ -388,13 +389,13 @@ function prepareDownload(canvas){
  var done=function(blob){
   if(!blob){ /* toBlob fail: dataURL fallback */
    try{
-    aiDlBtn.href=canvas.toDataURL('image/jpeg',.92);
+    aiDlBtn.href=canvas.toDataURL('image/jpeg',.92);resultImg.src=aiDlBtn.href;resultImg.style.display='block';
     aiDlBtn.style.display='block';dlHint.style.display='block';
    }catch(e){toast('⚠️ Download taiyaar nahi ho paya');}
    return;
   }
   aiBlob=blob;aiUrl=URL.createObjectURL(blob);
-  aiDlBtn.href=aiUrl;
+  aiDlBtn.href=aiUrl;resultImg.src=aiUrl;resultImg.style.display='block';
   aiDlBtn.textContent='⬇️ AI HD Download ('+fmtSize(blob.size)+')';
   aiDlBtn.style.display='block';dlHint.style.display='block';
   try{
