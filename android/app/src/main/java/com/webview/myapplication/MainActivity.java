@@ -20,7 +20,12 @@ import android.os.Bundle;
 import android.os.Environment;
 import android.speech.RecognizerIntent;
 import android.text.TextUtils;
+import android.content.ContentValues;
+import android.provider.MediaStore;
+import android.util.Base64;
 import android.webkit.DownloadListener;
+import android.webkit.PermissionRequest;
+import android.webkit.ValueCallback;
 import android.webkit.JavascriptInterface;
 import android.webkit.URLUtil;
 import android.webkit.WebChromeClient;
@@ -37,7 +42,9 @@ import org.json.JSONObject;
 
 import java.io.ByteArrayInputStream;
 import java.io.File;
+import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashSet;
@@ -63,6 +70,8 @@ public class MainActivity extends Activity {
     private static final int MEDIA_NOTIFICATION_ID = 1001;
     private static final int VOICE_REQUEST = 2001;
     private static final int NOTIF_PERMISSION_REQUEST = 2002;
+    private static final int FILE_CHOOSER_REQUEST = 2003;
+    private static final int MIC_PERMISSION_REQUEST = 2004;
 
     private WebView webView;
     // URLs already handed to the native browser from the iframe fallback,
@@ -74,6 +83,8 @@ public class MainActivity extends Activity {
     private long pendingApkDownloadId = -1;
     private BroadcastReceiver downloadReceiver;
     private BroadcastReceiver mediaActionReceiver;
+    private ValueCallback<Uri[]> filePathCallback;
+    private PermissionRequest pendingMicRequest;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -107,7 +118,7 @@ public class MainActivity extends Activity {
             settings.setSafeBrowsingEnabled(true);
         }
         // The web layer detects the native app via this UA marker.
-        settings.setUserAgentString(settings.getUserAgentString() + " SoundWaveApp/2.1");
+        settings.setUserAgentString(settings.getUserAgentString() + " SoundWaveApp/2.2");
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -180,13 +191,79 @@ public class MainActivity extends Activity {
                 return null;
             }
         });
-        webView.setWebChromeClient(new WebChromeClient());
+        webView.setWebChromeClient(new WebChromeClient() {
+            // Photo upload: <input type="file"> taps do nothing in a WebView
+            // unless the host implements onShowFileChooser. This was missing
+            // in the shell (only BrowserActivity had it), so the Photo
+            // Enhance upload button appeared dead inside the app.
+            @Override
+            public boolean onShowFileChooser(WebView view,
+                                             ValueCallback<Uri[]> callback,
+                                             FileChooserParams params) {
+                if (filePathCallback != null) {
+                    filePathCallback.onReceiveValue(null);
+                }
+                filePathCallback = callback;
+                try {
+                    Intent intent;
+                    try {
+                        intent = params.createIntent();
+                    } catch (Exception e) {
+                        intent = new Intent(Intent.ACTION_GET_CONTENT);
+                        intent.addCategory(Intent.CATEGORY_OPENABLE);
+                        intent.setType("image/*");
+                    }
+                    intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE,
+                            params.getMode() == FileChooserParams.MODE_OPEN_MULTIPLE);
+                    startActivityForResult(intent, FILE_CHOOSER_REQUEST);
+                } catch (Exception e) {
+                    filePathCallback = null;
+                    Toast.makeText(MainActivity.this,
+                            "Photo choose nahi ho payi", Toast.LENGTH_SHORT).show();
+                    return false;
+                }
+                return true;
+            }
+
+            // AI DJ voice: grant web mic capture when the app itself holds
+            // RECORD_AUDIO; ask the user first if it does not.
+            @Override
+            public void onPermissionRequest(final PermissionRequest request) {
+                boolean wantsAudio = false;
+                for (String r : request.getResources()) {
+                    if (PermissionRequest.RESOURCE_AUDIO_CAPTURE.equals(r)) {
+                        wantsAudio = true;
+                    }
+                }
+                if (!wantsAudio) {
+                    request.deny();
+                    return;
+                }
+                if (checkSelfPermission(Manifest.permission.RECORD_AUDIO)
+                        == PackageManager.PERMISSION_GRANTED) {
+                    request.grant(new String[]{
+                            PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+                } else {
+                    pendingMicRequest = request;
+                    requestPermissions(
+                            new String[]{Manifest.permission.RECORD_AUDIO},
+                            MIC_PERMISSION_REQUEST);
+                }
+            }
+        });
         webView.setDownloadListener(new DownloadListener() {
             @Override
             public void onDownloadStart(String url, String userAgent,
                                         String contentDisposition, String mimeType,
                                         long contentLength) {
-                if (url != null && url.toLowerCase().contains(".apk")) {
+                if (url != null && url.startsWith("blob:")) {
+                    // DownloadManager cannot fetch blob: URLs (Photo Enhance
+                    // AI HD download). Read the blob in-page and hand the
+                    // bytes to the native save bridge instead.
+                    String name = URLUtil.guessFileName(url, contentDisposition, mimeType);
+                    if (name == null || name.startsWith("blob")) name = "soundwave-ai-hd.jpg";
+                    saveBlobDownload(url, name, mimeType);
+                } else if (url != null && url.toLowerCase().contains(".apk")) {
                     startInAppApkDownload(url);
                 } else {
                     enqueueDownload(url, userAgent, contentDisposition, mimeType);
@@ -266,6 +343,24 @@ public class MainActivity extends Activity {
             });
         }
 
+        /** Receives base64 file bytes from the page (blob downloads). */
+        @JavascriptInterface
+        public void saveBase64File(String base64, String fileName, String mimeType) {
+            new Thread(() -> {
+                try {
+                    byte[] bytes = Base64.decode(base64, Base64.DEFAULT);
+                    String saved = saveToDownloads(bytes, fileName, mimeType);
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                            saved != null ? "Download ho gaya: " + saved
+                                    : "Download fail ho gaya",
+                            Toast.LENGTH_LONG).show());
+                } catch (Exception e) {
+                    runOnUiThread(() -> Toast.makeText(MainActivity.this,
+                            "Download fail ho gaya", Toast.LENGTH_LONG).show());
+                }
+            }).start();
+        }
+
         @JavascriptInterface
         public void downloadAndInstallUpdate() {
             runOnUiThread(() -> startInAppApkDownload(APK_URL));
@@ -298,7 +393,24 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
-        if (requestCode == VOICE_REQUEST) {
+        if (requestCode == FILE_CHOOSER_REQUEST) {
+            if (filePathCallback != null) {
+                Uri[] results = null;
+                if (resultCode == RESULT_OK && data != null) {
+                    if (data.getClipData() != null) {
+                        int count = data.getClipData().getItemCount();
+                        results = new Uri[count];
+                        for (int i = 0; i < count; i++) {
+                            results[i] = data.getClipData().getItemAt(i).getUri();
+                        }
+                    } else if (data.getData() != null) {
+                        results = new Uri[]{data.getData()};
+                    }
+                }
+                filePathCallback.onReceiveValue(results);
+                filePathCallback = null;
+            }
+        } else if (requestCode == VOICE_REQUEST) {
             String text = "";
             if (resultCode == RESULT_OK && data != null) {
                 ArrayList<String> matches = data.getStringArrayListExtra(
@@ -314,6 +426,54 @@ public class MainActivity extends Activity {
                 evalJs(js);
                 pendingVoiceInputId = null;
             }
+        }
+    }
+
+    /** Fetches a blob: URL inside the page and saves it natively. */
+    private void saveBlobDownload(String blobUrl, String fileName, String mimeType) {
+        String mime = TextUtils.isEmpty(mimeType) ? "image/jpeg" : mimeType;
+        String js = "(function(){fetch(" + JSONObject.quote(blobUrl) + ")"
+                + ".then(function(r){return r.blob();})"
+                + ".then(function(b){var fr=new FileReader();"
+                + "fr.onload=function(){var s=String(fr.result);"
+                + "SoundWaveNative.saveBase64File(s.substring(s.indexOf(',')+1),"
+                + JSONObject.quote(fileName) + "," + JSONObject.quote(mime) + ");};"
+                + "fr.readAsDataURL(b);})"
+                + ".catch(function(){});})()";
+        evalJs(js);
+        Toast.makeText(this, "Download shuru ho raha hai…", Toast.LENGTH_SHORT).show();
+    }
+
+    /** Saves bytes to the public Downloads folder. Returns file name or null. */
+    private String saveToDownloads(byte[] bytes, String fileName, String mimeType) {
+        String name = TextUtils.isEmpty(fileName) ? "soundwave-ai-hd.jpg" : fileName;
+        String mime = TextUtils.isEmpty(mimeType) ? "image/jpeg" : mimeType;
+        try {
+            if (Build.VERSION.SDK_INT >= 29) {
+                ContentValues values = new ContentValues();
+                values.put(MediaStore.Downloads.DISPLAY_NAME, name);
+                values.put(MediaStore.Downloads.MIME_TYPE, mime);
+                values.put(MediaStore.Downloads.RELATIVE_PATH,
+                        Environment.DIRECTORY_DOWNLOADS);
+                Uri uri = getContentResolver().insert(
+                        MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
+                if (uri == null) return null;
+                try (OutputStream out = getContentResolver().openOutputStream(uri)) {
+                    if (out == null) return null;
+                    out.write(bytes);
+                }
+                return name;
+            }
+            File dir = Environment.getExternalStoragePublicDirectory(
+                    Environment.DIRECTORY_DOWNLOADS);
+            if (!dir.exists() && !dir.mkdirs()) return null;
+            File out = new File(dir, name);
+            try (FileOutputStream fos = new FileOutputStream(out)) {
+                fos.write(bytes);
+            }
+            return name;
+        } catch (Exception e) {
+            return null;
         }
     }
 
@@ -557,6 +717,16 @@ public class MainActivity extends Activity {
     public void onRequestPermissionsResult(int requestCode, String[] permissions,
                                            int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (requestCode == MIC_PERMISSION_REQUEST && pendingMicRequest != null) {
+            if (grantResults.length > 0
+                    && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                pendingMicRequest.grant(new String[]{
+                        PermissionRequest.RESOURCE_AUDIO_CAPTURE});
+            } else {
+                pendingMicRequest.deny();
+            }
+            pendingMicRequest = null;
+        }
         // Notification permission is optional; no retry prompt if denied.
     }
 
