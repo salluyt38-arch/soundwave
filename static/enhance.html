@@ -11,13 +11,13 @@
   header{text-align:center;padding:10px 0 16px}
   h1{font-size:24px;background:linear-gradient(90deg,#ff5f9e,#ffb347,#7c5cff);-webkit-background-clip:text;background-clip:text;color:transparent}
   .sub{color:#9a9ab0;font-size:13px;margin-top:4px}
-  .demo-badge{display:inline-block;background:#ff5f9e;color:#fff;font-size:11px;font-weight:700;padding:2px 10px;border-radius:20px;margin-top:8px;letter-spacing:1px}
+  .home{display:inline-block;color:#9db4ff;font-size:13px;text-decoration:none;margin-top:8px}
   .drop{border:2px dashed #3a3a55;border-radius:20px;padding:34px 16px;text-align:center;background:#14141f;cursor:pointer}
   .drop:active,.drop.over{border-color:#ff5f9e;background:#1a1426}
   .drop .big{font-size:44px}
   .drop p{color:#c9c9dd;margin-top:8px;font-size:15px}
   .drop small{color:#7d7d95}
-  .btn{display:block;width:100%;border:0;border-radius:16px;padding:16px;font-size:17px;font-weight:700;cursor:pointer;margin-top:12px;color:#fff;background:linear-gradient(90deg,#ff5f9e,#7c5cff)}
+  .btn{display:block;width:100%;border:0;border-radius:16px;padding:16px;font-size:17px;font-weight:700;cursor:pointer;margin-top:12px;color:#fff;background:linear-gradient(90deg,#00b4db,#7c5cff)}
   .btn:active{transform:scale(.98)}
   .btn.secondary{background:#22223a;font-size:15px;padding:13px}
   .btn:disabled{opacity:.45}
@@ -28,21 +28,11 @@
   .divider::after{content:'⇔';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:#fff;color:#111;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:700}
   .tag{position:absolute;top:10px;background:rgba(0,0,0,.6);padding:3px 10px;border-radius:12px;font-size:12px;z-index:4}
   .tag.before{left:10px}.tag.after{right:10px}
-  .scan{position:absolute;left:0;right:0;height:70px;background:linear-gradient(180deg,transparent,rgba(255,95,158,.5),transparent);display:none;z-index:6;pointer-events:none}
+  .scan{position:absolute;left:0;right:0;height:70px;background:linear-gradient(180deg,transparent,rgba(0,180,219,.5),transparent);display:none;z-index:6;pointer-events:none}
   .processing{display:none;text-align:center;margin-top:14px}
   .bar{height:12px;background:#22223a;border-radius:8px;overflow:hidden}
-  .bar>div{height:100%;width:0;background:linear-gradient(90deg,#ff5f9e,#ffb347);transition:width .15s}
+  .bar>div{height:100%;width:0;background:linear-gradient(90deg,#00b4db,#7c5cff);transition:width .15s}
   .processing p{margin-top:8px;color:#fff;font-size:16px;font-weight:700}
-  .chips{display:none;gap:8px;overflow-x:auto;padding:14px 2px 4px;scrollbar-width:none}
-  .chips::-webkit-scrollbar{display:none}
-  .chip{flex:0 0 auto;background:#1c1c30;border:1px solid #33334f;color:#e6e6f5;padding:9px 16px;border-radius:22px;font-size:14px;cursor:pointer}
-  .chip.active{background:linear-gradient(90deg,#ff5f9e,#7c5cff);border-color:transparent;font-weight:700}
-  .sliders{display:none;background:#14141f;border-radius:18px;padding:16px;margin-top:12px}
-  .sliders label{display:flex;justify-content:space-between;font-size:14px;color:#c9c9dd;margin:12px 0 4px}
-  .sliders label:first-child{margin-top:0}
-  input[type=range]{width:100%;accent-color:#ff5f9e;height:28px}
-  .row{display:none;gap:10px}
-  .row .btn{flex:1}
   .note{text-align:center;color:#7d7d95;font-size:12.5px;margin-top:18px;line-height:1.6}
   .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(80px);background:#22223a;color:#fff;padding:12px 20px;border-radius:26px;font-size:14px;transition:.3s;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.5);max-width:90vw;text-align:center}
   .toast.show{transform:translateX(-50%) translateY(0)}
@@ -52,15 +42,15 @@
 <div class="wrap">
   <header>
     <h1>✨ SoundWave Photo Enhance</h1>
-    <div class="sub">Remini-type photo quality — blurry photo ko HD karo</div>
-    <a href="/" style="color:#9db4ff;font-size:13px;text-decoration:none">← SoundWave Home</a>
-    <div class="sub" style="margin-top:8px">Owner: Sallu</div>
+    <div class="sub">Real-ESRGAN AI se blurry photo ko HD karo</div>
+    <a class="home" href="/">← SoundWave Home</a>
+    <div class="sub" style="margin-top:6px">Owner: Sallu</div>
   </header>
 
   <div class="drop" id="drop">
     <div class="big">📸</div>
     <p><b>Photo choose karo</b></p>
-    <small>Photo daalte hi enhance apne aap shuru ho jayega</small>
+    <small>Photo daalo, phir AI HD button dabao</small>
   </div>
   <input type="file" id="fileInput" accept="image/*" hidden>
   <button class="btn secondary" id="sampleBtn">🖼️ Sample photo se test karo</button>
@@ -69,7 +59,7 @@
     <canvas id="beforeCanvas"></canvas>
     <canvas id="afterCanvas"></canvas>
     <span class="tag before">Pehle</span>
-    <span class="tag after">Baad me ✨</span>
+    <span class="tag after">AI HD ✨</span>
     <div class="scan" id="scan"></div>
     <div class="divider" id="divider"></div>
   </div>
@@ -79,40 +69,10 @@
     <p id="procText">Processing… 0%</p>
   </div>
 
-  <button class="btn" id="enhanceBtn" style="display:none">✨ Phir se Enhance Karo</button>
-  <button class="btn" id="aiBtn" style="display:none;background:linear-gradient(90deg,#00b4db,#7c5cff)">🤖 AI HD Karo (Real-ESRGAN)</button>
+  <button class="btn" id="aiBtn" style="display:none">🤖 AI HD Karo</button>
   <p class="note" id="aiNote" style="display:none;margin-top:8px">Pehli baar AI model download hoga (~2.4–4.9 MB), phir phone me hi chalega. Photo bahar nahi jati.</p>
-
-  <div class="chips" id="chips">
-    <button class="chip active" data-preset="remini">✨ Remini HD</button>
-    <button class="chip" data-preset="dslr">📷 DSLR Portrait</button>
-    <button class="chip" data-preset="vivid">🌈 Vivid</button>
-    <button class="chip" data-preset="golden">🌅 Golden Hour</button>
-    <button class="chip" data-preset="bw">⚫ B&amp;W</button>
-    <button class="chip" data-preset="natural">🌿 Natural</button>
-  </div>
-
-  <div class="sliders" id="sliders">
-    <label><span>✨ Enhance level</span><span id="vLevel">Medium</span></label>
-    <input type="range" id="sLevel" min="0" max="100" value="35">
-    <div style="display:flex;justify-content:space-between;font-size:11.5px;color:#7d7d95;margin-top:-4px">
-      <span>Halka</span><span>Medium</span><span>Zyada</span></div>
-    <label><span>☀️ Brightness</span><span id="vBright">0</span></label>
-    <input type="range" id="sBright" min="-60" max="60" value="0">
-    <label><span>◐ Contrast</span><span id="vContrast">0</span></label>
-    <input type="range" id="sContrast" min="-60" max="60" value="0">
-    <label><span>🎨 Saturation</span><span id="vSat">0</span></label>
-    <input type="range" id="sSat" min="-80" max="80" value="0">
-    <label><span>🔍 Sharpness</span><span id="vSharp">0</span></label>
-    <input type="range" id="sSharp" min="0" max="100" value="0">
-  </div>
-
-  <div class="row" id="downloadRow">
-    <button class="btn" id="dlBtn">⬇️ Download HD</button>
-    <button class="btn secondary" id="dl2xBtn">⬇️ Download 2x bada</button>
-    <button class="btn" id="aiDlBtn" style="display:none;background:linear-gradient(90deg,#00b4db,#7c5cff)">⬇️ AI HD Download</button>
-  </div>
-  <button class="btn secondary" id="newBtn" style="display:none">🔄 Dusri photo lo</button>
+  <button class="btn" id="aiDlBtn" style="display:none">⬇️ AI HD Download</button>
+  <button class="btn secondary" id="newBtn" style="display:none">🔄 Nayi photo lo</button>
 
   <p class="note">🔒 Photo aapke phone se bahar nahi jati — saara kaam isi page me hota hai.<br>
   🤖 AI: Real-ESRGAN (realesr-general-x4v3) by Xintao Wang et al., BSD-3-Clause license — github.com/xinntao/Real-ESRGAN</p>
@@ -126,194 +86,16 @@ var $=function(id){return document.getElementById(id);};
 var drop=$('drop'),fileInput=$('fileInput'),sampleBtn=$('sampleBtn'),
  stage=$('stage'),beforeC=$('beforeCanvas'),afterC=$('afterCanvas'),
  divider=$('divider'),scan=$('scan'),processing=$('processing'),
- barFill=$('barFill'),procText=$('procText'),enhanceBtn=$('enhanceBtn'),
- chips=$('chips'),sliders=$('sliders'),downloadRow=$('downloadRow'),
- dlBtn=$('dlBtn'),dl2xBtn=$('dl2xBtn'),newBtn=$('newBtn'),toastEl=$('toast'),
+ barFill=$('barFill'),procText=$('procText'),newBtn=$('newBtn'),toastEl=$('toast'),
  aiBtn=$('aiBtn'),aiNote=$('aiNote'),aiDlBtn=$('aiDlBtn');
 
-var source=null;        // ImageBitmap / Image / canvas (original)
-var sourceW=0,sourceH=0;
-var enhancedData=null, preset='remini', busy=false, aiCanvas=null;
-var PRESETS={
- remini:{denoise:.55,clahe:.12,sharp:.45,sat:1.13,bright:4,contrast:1.04,warm:4,bw:false,vignette:0},
- dslr:{denoise:.6,clahe:.14,sharp:.6,sat:1.08,bright:3,contrast:1.045,warm:4,bw:false,vignette:.3},
- vivid:{denoise:.5,clahe:.2,sharp:.55,sat:1.24,bright:2,contrast:1.06,warm:0,bw:false,vignette:.1},
- golden:{denoise:.55,clahe:.1,sharp:.45,sat:1.1,bright:5,contrast:1.03,warm:22,bw:false,vignette:.2},
- bw:{denoise:.6,clahe:.22,sharp:.55,sat:0,bright:2,contrast:1.08,warm:0,bw:true,vignette:.25},
- natural:{denoise:.45,clahe:.06,sharp:.35,sat:1.05,bright:2,contrast:1.02,warm:1,bw:false,vignette:0}
-};
-var enhanceLevel=35; // 0=Halka, 50=Medium, 100=Zyada (default medium-light)
-function scaledPreset(){
- var p=PRESETS[preset],k=.45+(enhanceLevel/100)*1.15,q={},key;
- for(key in p)q[key]=p[key];
- q.denoise=Math.min(.9,p.denoise*(0.7+k*0.45));
- q.clahe=Math.min(.5,p.clahe*k);
- q.sharp=p.sharp*k;
- q.sat=p.bw?0:1+(p.sat-1)*k;
- q.contrast=1+(p.contrast-1)*k;
- q.bright=p.bright*k; q.warm=p.warm*k;
- q.vignette=p.vignette*Math.min(k,1.15);
- return q;
-}
+var source=null,sourceW=0,sourceH=0,busy=false,aiCanvas=null;
+function clamp(v){return v<0?0:v>255?255:v;}
 function toast(m){toastEl.textContent=m;toastEl.classList.add('show');
  clearTimeout(toast._t);toast._t=setTimeout(function(){toastEl.classList.remove('show');},2800);}
 function yieldUI(){return new Promise(function(r){setTimeout(r,0);});}
 
-/* ===== PIPELINE-START (pure ops, chunked by rows) ===== */
-function clamp(v){return v<0?0:v>255?255:v;}
-
-// weight LUT for bilateral: index = colorDist2 >> 6 (max 3*255^2>>6 = 3048)
-var BILAT_LUT=null;
-function bilatLUT(sigma){
- var lut=new Float32Array(3050),twoS2=2*sigma*sigma;
- for(var i=0;i<3050;i++)lut[i]=Math.exp(-(i<<6)/twoS2);
- return lut;
-}
-async function denoise(src,w,h,strength,prog){
- var out=new Uint8ClampedArray(src),lut=bilatLUT(17+strength*24);
- for(var y=1;y<h-1;y++){
-  var row=y*w;
-  for(var x=1;x<w-1;x++){
-   var idx=(row+x)*4,r0=src[idx],g0=src[idx+1],b0=src[idx+2];
-   var sr=r0,sg=g0,sb=b0,sw=1;
-   for(var dy=-1;dy<=1;dy++){var base=(row+dy*w+x)*4;
-    for(var dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;var j=base+dx*4;
-     var dr=src[j]-r0,dg=src[j+1]-g0,db=src[j+2]-b0;
-     var wt=lut[(dr*dr+dg*dg+db*db)>>6];
-     sr+=src[j]*wt;sg+=src[j+1]*wt;sb+=src[j+2]*wt;sw+=wt;}}
-   out[idx]=r0+(sr/sw-r0)*strength;
-   out[idx+1]=g0+(sg/sw-g0)*strength;
-   out[idx+2]=b0+(sb/sw-b0)*strength;
-  }
-  if(prog&&(y&63)===0){prog(y/h);await yieldUI();}
- }
- return out;
-}
-async function colorCorrect(src,w,h,prog){
- var n=w*h,sr=0,sg=0,sb=0,i,hist=new Uint32Array(256);
- for(i=0;i<n;i++){var j=i*4;sr+=src[j];sg+=src[j+1];sb+=src[j+2];
-  hist[(src[j]*77+src[j+1]*150+src[j+2]*29)>>8]++;}
- var avg=(sr+sg+sb)/(3*n)||1;
- var gains=[avg/(sr/n||1),avg/(sg/n||1),avg/(sb/n||1)];
- for(i=0;i<3;i++)gains[i]=1+(gains[i]-1)*.3; // asli rang/garmi zyada na mare
- var lo=0,hi=255,acc=0,cut=n*.001;
- while(lo<255&&acc<cut)acc+=hist[lo++];
- acc=0;while(hi>0&&acc<cut)acc+=hist[hi--];
- var range=Math.max(1,hi-lo),luts=[];
- for(var c=0;c<3;c++){var lut=new Uint8ClampedArray(256);
-  for(i=0;i<256;i++){var v=i*gains[c];var st=(v-lo)*255/range;
-   var mix=v*.82+st*.18; lut[i]=clamp(255*Math.pow(Math.max(0,mix)/255,.96));}
-  luts.push(lut);}
- var out=new Uint8ClampedArray(src);
- for(var y=0;y<h;y++){var row=y*w*4;
-  for(var x=0;x<w;x++){var k=row+x*4;
-   out[k]=luts[0][src[k]];out[k+1]=luts[1][src[k+1]];out[k+2]=luts[2][src[k+2]];}
-  if(prog&&(y&127)===0){prog(y/h);await yieldUI();}}
- return out;
-}
-async function clahe(src,w,h,amount,prog){
- var TX=8,TY=8,tw=Math.ceil(w/TX),th=Math.ceil(h/TY),luts=[];
- for(var ty=0;ty<TY;ty++){luts.push([]);
-  for(var tx=0;tx<TX;tx++){
-   var hist=new Float64Array(256),count=0;
-   for(var y=ty*th;y<Math.min(h,(ty+1)*th);y++)
-    for(var x=tx*tw;x<Math.min(w,(tx+1)*tw);x++){
-     var j=(y*w+x)*4;hist[(src[j]*77+src[j+1]*150+src[j+2]*29)>>8]++;count++;}
-   var clip=count/256*1.7,excess=0,i;
-   for(i=0;i<256;i++)if(hist[i]>clip){excess+=hist[i]-clip;hist[i]=clip;}
-   for(i=0;i<256;i++)hist[i]+=excess/256;
-   var lut=new Uint8ClampedArray(256),cdf=0;
-   for(i=0;i<256;i++){cdf+=hist[i];lut[i]=clamp(cdf/count*255);}
-   luts[ty].push(lut);}}
- var xTile=new Int32Array(w),xW=new Float32Array(w),yTile=new Int32Array(h),yW=new Float32Array(h),xx,yy;
- for(xx=0;xx<w;xx++){var fx=Math.max(0,Math.min(TX-1.001,(xx+.5)/tw-.5));xTile[xx]=Math.floor(fx);xW[xx]=fx-xTile[xx];}
- for(yy=0;yy<h;yy++){var fy=Math.max(0,Math.min(TY-1.001,(yy+.5)/th-.5));yTile[yy]=Math.floor(fy);yW[yy]=fy-yTile[yy];}
- var out=new Uint8ClampedArray(src);
- for(yy=0;yy<h;yy++){
-  var ty0=yTile[yy],ty1=Math.min(TY-1,ty0+1),wy=yW[yy];
-  for(xx=0;xx<w;xx++){
-   var tx0=xTile[xx],tx1=Math.min(TX-1,tx0+1),wx=xW[xx],idx=(yy*w+xx)*4;
-   var lum=(src[idx]*77+src[idx+1]*150+src[idx+2]*29)>>8;
-   var top=luts[ty0][tx0][lum]*(1-wx)+luts[ty0][tx1][lum]*wx;
-   var bot=luts[ty1][tx0][lum]*(1-wx)+luts[ty1][tx1][lum]*wx;
-   var target=lum+((top*(1-wy)+bot*wy)-lum)*amount;
-   var ratio=lum>4?target/lum:1;
-   var keep=1+Math.max(-.15,Math.min(.18,(ratio-1)*.25)); // rang zyada na bhadke
-   out[idx]=clamp(target+(src[idx]-lum)*keep);
-   out[idx+1]=clamp(target+(src[idx+1]-lum)*keep);
-   out[idx+2]=clamp(target+(src[idx+2]-lum)*keep);}
-  if(prog&&(yy&63)===0){prog(yy/h);await yieldUI();}}
- return out;
-}
-function blur3(src,w,h){
- var tmp=new Float32Array(src.length),out=new Uint8ClampedArray(src),x,y,j,c;
- for(y=0;y<h;y++)for(x=0;x<w;x++){j=(y*w+x)*4;
-  var xm=x>0?x-1:0,xp=x<w-1?x+1:w-1;
-  for(c=0;c<3;c++)tmp[j+c]=(src[(y*w+xm)*4+c]+2*src[j+c]+src[(y*w+xp)*4+c])*.25;}
- for(y=0;y<h;y++)for(x=0;x<w;x++){j=(y*w+x)*4;
-  var ym=y>0?y-1:0,yp=y<h-1?y+1:h-1;
-  for(c=0;c<3;c++)out[j+c]=(tmp[(ym*w+x)*4+c]+2*tmp[j+c]+tmp[(yp*w+x)*4+c])*.25;}
- return out;
-}
-async function unsharp(src,w,h,amount,prog){
- var blurred=blur3(blur3(src,w,h),w,h),out=new Uint8ClampedArray(src);
- for(var y=0;y<h;y++){var row=y*w*4;
-  for(var x=0;x<w;x++){var i=row+x*4;
-   var lum=src[i]*.299+src[i+1]*.587+src[i+2]*.114;
-   var blum=blurred[i]*.299+blurred[i+1]*.587+blurred[i+2]*.114;
-   var diff=lum-blum,ad=diff<0?-diff:diff;
-   var eff=ad<=9?0:(ad-9)/(ad+30); // grain par sharpen nahi, sirf asli detail par
-   var delta=amount*diff*eff;
-   // highlights/shadows me kam zor -> halo nahi
-   delta*=1-Math.abs(lum-128)/220;
-   out[i]=clamp(src[i]+delta);out[i+1]=clamp(src[i+1]+delta);out[i+2]=clamp(src[i+2]+delta);}
-  if(prog&&(y&127)===0){prog(y/h);await yieldUI();}}
- return out;
-}
-async function grade(src,w,h,p,prog){
- var out=new Uint8ClampedArray(src),cx=w/2,cy=h/2,maxD2=cx*cx+cy*cy;
- for(var y=0;y<h;y++){var dy=y-cy;
-  for(var x=0;x<w;x++){var j=(y*w+x)*4,r=src[j],g=src[j+1],b=src[j+2];
-   var lum=r*.299+g*.587+b*.114;
-   var mx=Math.max(r,g,b),mn=Math.min(r,g,b);
-   var satNow=mx>0?(mx-mn)/mx:0;
-   var vib=1+(p.sat-1)*(1-satNow*.75); // vibrance: tez rang aur nahi phat-te
-   if(r>g&&g>b&&r-b>18&&r-b<110&&lum>60&&lum<225)vib=1+(vib-1)*.45; // skin tone surakshit
-   r=lum+(r-lum)*vib;g=lum+(g-lum)*vib;b=lum+(b-lum)*vib;
-   r=(r-128)*p.contrast+128+p.bright+p.warm;
-   g=(g-128)*p.contrast+128+p.bright+p.warm*.35;
-   b=(b-128)*p.contrast+128+p.bright-p.warm;
-   if(p.bw){var v=r*.299+g*.587+b*.114;r=g=b=v;}
-   if(p.vignette>0){var dx=x-cx,d2=(dx*dx+dy*dy)/maxD2;
-    var f=1-p.vignette*Math.max(0,Math.sqrt(d2)-.45)*1.4;r*=f;g*=f;b*=f;}
-   out[j]=clamp(r);out[j+1]=clamp(g);out[j+2]=clamp(b);}
-  if(prog&&(y&127)===0){prog(y/h);await yieldUI();}}
- return out;
-}
-async function runPipeline(imageData,p,onProgress){
- var w=imageData.width,h=imageData.height,data=imageData.data;
- var steps=[
-  ['Noise saaf ho raha hai…',.22,function(d,pr){return denoise(d,w,h,p.denoise,pr);}],
-  ['Rang theek ho rahe hain…',.14,function(d,pr){return colorCorrect(d,w,h,pr);}],
-  ['HD contrast badh raha hai…',.26,function(d,pr){return clahe(d,w,h,p.clahe,pr);}],
-  ['Detail sharp ho rahi hai…',.24,function(d,pr){return unsharp(d,w,h,p.sharp,pr);}],
-  ['Final touch…',.14,function(d,pr){return grade(d,w,h,p,pr);}]
- ];
- var base=0;
- for(var s=0;s<steps.length;s++){
-  var label=steps[s][0],weight=steps[s][1],b0=base;
-  data=await steps[s][2](data,function(frac){
-   if(onProgress)onProgress(Math.round((b0+weight*frac)*100),label);});
-  base+=weight;
-  if(onProgress)onProgress(Math.round(base*100),label);
-  await yieldUI();
- }
- if(onProgress)onProgress(100,'Ho gaya ✨');
- return {data:data,width:w,height:h};
-}
-/* ===== PIPELINE-END ===== */
-
-/* ---------- loading (EXIF-safe, downscaled preview) ---------- */
+/* ---------- loading (EXIF-safe) ---------- */
 drop.addEventListener('click',function(){fileInput.click();});
 fileInput.addEventListener('change',function(){
  if(fileInput.files&&fileInput.files[0])loadFile(fileInput.files[0]);});
@@ -341,7 +123,6 @@ async function loadFile(f){
   i.src=url;
  }
 }
-// Built-in sample: drawn in-page (no network, canvas never tainted), dull+blurry+grainy on purpose
 sampleBtn.addEventListener('click',function(){
  var c=document.createElement('canvas');c.width=640;c.height=800;
  var x=c.getContext('2d');
@@ -369,7 +150,7 @@ sampleBtn.addEventListener('click',function(){
  setSource(c,640,800);
 });
 function setSource(src,w,h){
- source=src;sourceW=w;sourceH=h;enhancedData=null;
+ source=src;sourceW=w;sourceH=h;aiCanvas=null;
  var scale=Math.min(1,720/Math.max(w,h));
  var pw=Math.max(1,Math.round(w*scale)),ph=Math.max(1,Math.round(h*scale));
  [beforeC,afterC].forEach(function(c){c.width=pw;c.height=ph;});
@@ -378,17 +159,15 @@ function setSource(src,w,h){
  setDivider(50);
  stage.style.display='block';
  drop.style.display='none';sampleBtn.style.display='none';
- enhanceBtn.style.display='block';newBtn.style.display='block';
- aiBtn.style.display='block';aiNote.style.display='block';aiDlBtn.style.display='none';aiCanvas=null;
- chips.style.display='none';sliders.style.display='none';downloadRow.style.display='none';
- enhance(); // photo daalte hi apne aap enhance
+ newBtn.style.display='block';
+ aiBtn.style.display='block';aiNote.style.display='block';aiDlBtn.style.display='none';
+ toast('🤖 Ab AI HD Karo button dabao');
 }
 newBtn.addEventListener('click',function(){
  if(busy)return;
- source=null;enhancedData=null;
- stage.style.display='none';enhanceBtn.style.display='none';newBtn.style.display='none';
- aiBtn.style.display='none';aiNote.style.display='none';aiDlBtn.style.display='none';aiCanvas=null;
- chips.style.display='none';sliders.style.display='none';downloadRow.style.display='none';
+ source=null;aiCanvas=null;
+ stage.style.display='none';newBtn.style.display='none';
+ aiBtn.style.display='none';aiNote.style.display='none';aiDlBtn.style.display='none';
  drop.style.display='block';sampleBtn.style.display='block';fileInput.value='';
 });
 
@@ -408,7 +187,7 @@ stage.addEventListener('pointerdown',function(e){dragging=true;dividerMove(e);})
 window.addEventListener('pointermove',function(e){if(dragging)dividerMove(e);});
 window.addEventListener('pointerup',function(){dragging=false;});
 
-/* ---------- enhance flow ---------- */
+/* ---------- progress / scan ---------- */
 var scanAnim=null;
 function startScan(){
  scan.style.display='block';var t0=performance.now();
@@ -420,114 +199,7 @@ function stopScan(){scan.style.display='none';if(scanAnim)cancelAnimationFrame(s
 function setProgress(pct,label){
  barFill.style.width=pct+'%';
  procText.textContent=label+' '+pct+'%';
- enhanceBtn.textContent='⏳ Enhance ho raha hai… '+pct+'%';
 }
-async function enhance(){
- if(!source||busy)return;
- busy=true;enhanceBtn.disabled=true;
- processing.style.display='block';setProgress(0,'Shuru ho raha hai…');
- startScan();
- try{
-  // AI ke baad canvas bada ho gaya ho to preview size par wapas lao
-  var pscale=Math.min(1,720/Math.max(sourceW,sourceH));
-  var pw=Math.max(1,Math.round(sourceW*pscale)),ph=Math.max(1,Math.round(sourceH*pscale));
-  if(beforeC.width!==pw||beforeC.height!==ph){
-   beforeC.width=pw;beforeC.height=ph;afterC.width=pw;afterC.height=ph;
-   beforeC.getContext('2d').drawImage(source,0,0,pw,ph);
-  }
-  var src=beforeC.getContext('2d').getImageData(0,0,beforeC.width,beforeC.height);
-  var out=await runPipeline(src,scaledPreset(),setProgress);
-  enhancedData=(window.ImageData)?new ImageData(out.data,out.width,out.height):out;
-  resetSliders();renderAfter();
-  chips.style.display='flex';sliders.style.display='block';downloadRow.style.display='flex';
-  var start=performance.now();
-  (function sweep(t){
-   var k=Math.min(1,(t-start)/1000);
-   setDivider(5+80*(k<.5?2*k*k:1-Math.pow(-2*k+2,2)/2));
-   if(k<1)requestAnimationFrame(sweep);else setDivider(35);
-  })(start);
-  toast('✨ Enhance ho gaya! Divider ghuma kar pehle/baad dekho');
- }catch(err){
-  toast('⚠️ Enhance nahi ho paya — chhoti photo try karo');
- }finally{
-  stopScan();processing.style.display='none';
-  busy=false;enhanceBtn.disabled=false;
-  enhanceBtn.textContent='✨ Phir se Enhance Karo';
- }
-}
-enhanceBtn.addEventListener('click',enhance);
-chips.addEventListener('click',function(e){
- var btn=e.target.closest('.chip');if(!btn||busy)return;
- chips.querySelectorAll('.chip').forEach(function(c){c.classList.remove('active');});
- btn.classList.add('active');preset=btn.dataset.preset;
- if(source)enhance();
-});
-
-/* ---------- sliders ---------- */
-var sBright=$('sBright'),sContrast=$('sContrast'),sSat=$('sSat'),sSharp=$('sSharp');
-function resetSliders(){sBright.value=0;sContrast.value=0;sSat.value=0;sSharp.value=0;updateLabels();}
-function updateLabels(){$('vBright').textContent=sBright.value;$('vContrast').textContent=sContrast.value;
- $('vSat').textContent=sSat.value;$('vSharp').textContent=sSharp.value;}
-async function renderAfter(){
- if(!enhancedData)return;
- if(afterC.width!==enhancedData.width||afterC.height!==enhancedData.height)return; // AI result dikh raha hai
- var w=enhancedData.width,h=enhancedData.height,data=enhancedData.data;
- var b=+sBright.value,c=1+(+sContrast.value)/100,s=1+(+sSat.value)/100,sh=(+sSharp.value)/100;
- if(b||c!==1||s!==1)data=await grade(data,w,h,{sat:s,contrast:c,bright:b,warm:0,bw:false,vignette:0});
- if(sh>0)data=await unsharp(data,w,h,sh*1.6);
- afterC.getContext('2d').putImageData(new ImageData(data,w,h),0,0);
-}
-var sLevel=$('sLevel'),levelTimer=null;
-function levelName(v){return v<34?'Halka':v<67?'Medium':'Zyada';}
-sLevel.addEventListener('input',function(){
- enhanceLevel=+sLevel.value;$('vLevel').textContent=levelName(enhanceLevel);
- clearTimeout(levelTimer);
- levelTimer=setTimeout(function(){if(source&&!busy)enhance();},450);});
-var sliderTimer=null;
-[sBright,sContrast,sSat,sSharp].forEach(function(sl){
- sl.addEventListener('input',function(){updateLabels();
-  clearTimeout(sliderTimer);sliderTimer=setTimeout(renderAfter,70);});});
-
-/* ---------- download ---------- */
-async function download(scaleUp){
- if(!source||!enhancedData||busy){toast('Pehle enhance hone do');return;}
- busy=true;dlBtn.disabled=true;dl2xBtn.disabled=true;
- processing.style.display='block';setProgress(0,'HD photo ban rahi hai…');
- try{
-  var cap=2048,k=Math.min(1,cap/Math.max(sourceW,sourceH));
-  var w=Math.round(sourceW*k),h=Math.round(sourceH*k);
-  var c=document.createElement('canvas');c.width=w;c.height=h;
-  var cx=c.getContext('2d');cx.drawImage(source,0,0,w,h);
-  var src=cx.getImageData(0,0,w,h);
-  var out=await runPipeline(src,scaledPreset(),setProgress);
-  var data=out.data;
-  var b=+sBright.value,cc=1+(+sContrast.value)/100,s=1+(+sSat.value)/100,sh=(+sSharp.value)/100;
-  if(b||cc!==1||s!==1)data=await grade(data,w,h,{sat:s,contrast:cc,bright:b,warm:0,bw:false,vignette:0});
-  if(sh>0)data=await unsharp(data,w,h,sh*1.6);
-  cx.putImageData(new ImageData(data,w,h),0,0);
-  if(scaleUp){
-   var c2=document.createElement('canvas');c2.width=w*2;c2.height=h*2;
-   var cx2=c2.getContext('2d');cx2.imageSmoothingEnabled=true;cx2.imageSmoothingQuality='high';
-   cx2.drawImage(c,0,0,w*2,h*2);
-   var d2=cx2.getImageData(0,0,w*2,h*2);
-   cx2.putImageData(new ImageData(await unsharp(d2.data,w*2,h*2,.8),w*2,h*2),0,0);
-   c=c2;
-  }
-  await new Promise(function(res){
-   c.toBlob(function(blob){
-    if(!blob){toast('⚠️ Download nahi ho paya');res();return;}
-    var a=document.createElement('a');a.href=URL.createObjectURL(blob);
-    a.download='soundwave-enhanced'+(scaleUp?'-2x':'')+'.jpg';
-    document.body.appendChild(a);a.click();a.remove();
-    setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
-    toast('⬇️ Download ho gaya');res();
-   },'image/jpeg',.94);});
- }catch(err){toast('⚠️ Download nahi ho paya');}
- finally{processing.style.display='none';busy=false;dlBtn.disabled=false;dl2xBtn.disabled=false;
-  enhanceBtn.textContent='✨ Phir se Enhance Karo';}
-}
-dlBtn.addEventListener('click',function(){download(false);});
-dl2xBtn.addEventListener('click',function(){download(true);});
 
 /* ---------- Real-ESRGAN AI (browser me, onnxruntime-web) ---------- */
 var ORT_CDN='https://cdn.jsdelivr.net/npm/onnxruntime-web@1.20.1/dist/';
@@ -600,7 +272,7 @@ async function getSession(){
 }
 async function runAI(){
  if(!source||busy)return;
- busy=true;aiBtn.disabled=true;enhanceBtn.disabled=true;
+ busy=true;aiBtn.disabled=true;
  processing.style.display='block';startScan();
  try{
   var session=await getSession();
@@ -660,10 +332,6 @@ async function runAI(){
    op[n*4+3]=255;
   }
   octx.putImageData(img,0,0);
-  // halka natural grade AI ke upar
-  var graded=await grade(octx.getImageData(0,0,OW,OH).data,OW,OH,
-   {sat:1.06,contrast:1.02,bright:2,warm:2,bw:false,vignette:0});
-  octx.putImageData(new ImageData(graded,OW,OH),0,0);
   aiCanvas=outC;
   // stage par dikhao: before bhi AI size par, taaki divider sahi mile
   beforeC.width=OW;beforeC.height=OH;
@@ -671,16 +339,14 @@ async function runAI(){
   afterC.width=OW;afterC.height=OH;
   afterC.getContext('2d').drawImage(outC,0,0);
   setDivider(35);
-  chips.style.display='flex';sliders.style.display='block';downloadRow.style.display='flex';
   aiDlBtn.style.display='block';
   setProgress(100,'🤖 AI HD ho gaya');
   toast('🤖 AI HD ho gaya! '+OW+'×'+OH+' — divider ghuma kar dekho');
  }catch(err){
-  toast('⚠️ AI nahi chal paya (net/model dikkat) — normal enhance phir bhi kaam karega');
+  toast('⚠️ AI nahi chal paya (net/model dikkat) — phir se try karo');
  }finally{
   stopScan();processing.style.display='none';
-  busy=false;aiBtn.disabled=false;enhanceBtn.disabled=false;
-  enhanceBtn.textContent='✨ Phir se Enhance Karo';
+  busy=false;aiBtn.disabled=false;
  }
 }
 aiBtn.addEventListener('click',runAI);
