@@ -1,0 +1,418 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Budget Planner — SoundWave</title>
+<meta name="theme-color" content="#000000">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#000;--card:#0a0f14;--card2:#0d151d;--line:#16303a;--txt:#e8f6f3;--mut:#8fb3ad;--cy:#22d3ee;--em:#34d399;--red:#fb7185;--amb:#fbbf24}
+body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;min-height:100vh}
+a{color:var(--cy)}
+header{position:sticky;top:0;z-index:20;background:rgba(0,0,0,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header h1{font-size:20px;background:linear-gradient(90deg,var(--cy),var(--em));-webkit-background-clip:text;background-clip:text;color:transparent}
+.back{text-decoration:none;font-size:22px}
+.wrap{max-width:1180px;margin:0 auto;padding:16px}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:4px 0 12px;scrollbar-width:none}
+.tabs button{flex:0 0 auto;background:var(--card2);color:var(--mut);border:1px solid var(--line);border-radius:999px;padding:9px 16px;font-size:14px;cursor:pointer}
+.tabs button.on{background:linear-gradient(90deg,#083344,#064e3b);color:#fff;border-color:var(--cy)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px}
+.card h2{font-size:16px;margin-bottom:10px;color:#c9f7ee}
+.big{font-size:32px;font-weight:800;color:var(--em)}
+.lab{color:var(--mut);font-size:13px}
+.pos{color:var(--em)}.neg{color:var(--red)}.warn{color:var(--amb)}
+input,select,textarea{width:100%;background:#05090d;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:15px;margin:4px 0 10px}
+label{font-size:13px;color:var(--mut)}
+.btn{background:linear-gradient(90deg,#0891b2,#059669);color:#fff;border:0;border-radius:10px;padding:11px 18px;font-size:15px;font-weight:700;cursor:pointer;margin:2px 4px 2px 0}
+.btn.ghost{background:var(--card2);border:1px solid var(--line);color:var(--txt);font-weight:500}
+.btn.danger{background:#3f0d18;color:var(--red);border:1px solid #7f1d2d}
+.btn.small{padding:6px 12px;font-size:13px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid #10222b;flex-wrap:wrap}
+.row:last-child{border-bottom:0}
+.pill{display:inline-block;padding:2px 10px;border-radius:999px;font-size:12px;border:1px solid var(--line);color:var(--mut)}
+.bar{height:10px;background:#10222b;border-radius:99px;overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cy),var(--em));border-radius:99px}
+.bar.over i{background:linear-gradient(90deg,#f59e0b,var(--red))}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.f3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+canvas{width:100%;height:auto;display:block}
+.empty{text-align:center;color:var(--mut);padding:28px 12px;line-height:1.7}
+#toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:#062e2b;border:1px solid var(--em);color:#d1fae5;padding:12px 20px;border-radius:12px;display:none;z-index:99;max-width:92vw;text-align:center}
+.hidden{display:none!important}
+@media(max-width:640px){.f2,.f3{grid-template-columns:1fr}.big{font-size:26px}.wrap{padding:10px}}
+@media print{header,.tabs,.noprint{display:none!important}body{background:#fff;color:#000}.card{border-color:#ccc;background:#fff;color:#000}.card h2,.lab{color:#333}}
+</style>
+</head>
+<body>
+<header><a class="back" href="index.html">←</a><h1>💰 Budget Planner</h1><span class="lab">Offline • Data isi phone me save hota hai</span></header>
+<div class="wrap">
+<nav class="tabs" id="tabs">
+<button data-t="dash" class="on">🏠 Dashboard</button>
+<button data-t="tx">🧾 Transactions</button>
+<button data-t="bud">🎯 Budgets</button>
+<button data-t="goal">🏆 Goals &amp; Debt</button>
+<button data-t="rec">🔁 Recurring &amp; Bills</button>
+<button data-t="rep">📊 Reports</button>
+</nav>
+
+<section id="tab-dash">
+<div class="grid">
+<div class="card"><div class="lab">Total Balance (sab wallets)</div><div class="big" id="dTotal">₹0</div><div class="lab" id="dWallets"></div></div>
+<div class="card"><div class="lab">Is Mahine Income</div><div class="big pos" id="dInc">₹0</div><div class="lab">Is mahine kharcha: <b class="neg" id="dExp">₹0</b></div><div class="lab">Bachat: <b id="dSave">₹0</b></div></div>
+<div class="card"><div class="lab">Aaj ka Kharcha</div><div class="big warn" id="dToday">₹0</div><div class="lab" id="dBudgetHint"></div></div>
+</div>
+<div class="card noprint"><h2>➕ Jaldi Entry</h2>
+<div class="f3">
+<div><label>Type</label><select id="qType"><option value="expense">Kharcha (Expense)</option><option value="income">Income</option><option value="transfer">Transfer (wallet → wallet)</option></select></div>
+<div><label>Rakam ₹</label><input id="qAmt" type="number" min="0" step="any" inputmode="decimal" placeholder="500"></div>
+<div><label>Date</label><input id="qDate" type="date"></div>
+<div><label>Wallet</label><select id="qWallet"></select></div>
+<div id="qToWrap" class="hidden"><label>Dusra Wallet (transfer)</label><select id="qTo"></select></div>
+<div id="qCatWrap"><label>Category</label><select id="qCat"></select></div>
+<div><label>Note</label><input id="qNote" placeholder="jaise: sabzi, salary"></div>
+</div>
+<button class="btn" onclick="quickAdd()">Save Karo</button>
+<span class="lab">Pehle wallet banao agar list khaali hai (neeche).</span></div>
+
+<div class="f2">
+<div class="card"><h2>👛 Wallets</h2><div id="walletList"></div>
+<div class="f2 noprint"><div><label>Wallet naam</label><input id="wName" placeholder="Cash / Bank / UPI"></div>
+<div><label>Shuru balance ₹</label><input id="wOpen" type="number" step="any" value="0"></div></div>
+<button class="btn ghost noprint" onclick="addWallet()">Wallet Jodo</button></div>
+<div class="card"><h2>🏷️ Categories</h2><div id="catList"></div>
+<div class="f2 noprint"><div><label>Category naam</label><input id="cName" placeholder="jaise: Petrol"></div>
+<div><label>Type</label><select id="cType"><option value="expense">Kharcha</option><option value="income">Income</option></select></div></div>
+<button class="btn ghost noprint" onclick="addCategory()">Category Jodo</button></div>
+</div>
+<div class="card"><h2>🕐 Haal ki Entries</h2><div id="recentList"></div></div>
+</section>
+
+<section id="tab-tx" class="hidden">
+<div class="card noprint"><h2>🔎 Search &amp; Filter</h2>
+<div class="f3">
+<div><label>Search note/category</label><input id="fSearch" oninput="renderTx()"></div>
+<div><label>Type</label><select id="fType" onchange="renderTx()"><option value="">Sab</option><option value="income">Income</option><option value="expense">Kharcha</option><option value="transfer">Transfer</option></select></div>
+<div><label>Wallet</label><select id="fWallet" onchange="renderTx()"></select></div>
+<div><label>Category</label><select id="fCat" onchange="renderTx()"></select></div>
+<div><label>From date</label><input id="fFrom" type="date" onchange="renderTx()"></div>
+<div><label>To date</label><input id="fTo" type="date" onchange="renderTx()"></div>
+</div></div>
+<div class="card"><h2>🧾 Transactions</h2><div class="lab" id="txSummary"></div><div id="txList"></div></div>
+</section>
+
+<section id="tab-bud" class="hidden">
+<div class="card noprint"><h2>🎯 Naya Budget</h2>
+<div class="f3">
+<div><label>Period</label><select id="bPeriod"><option value="daily">Roz (Daily)</option><option value="weekly">Hafta (Weekly)</option><option value="monthly" selected>Mahina (Monthly)</option></select></div>
+<div><label>Category</label><select id="bCat"></select></div>
+<div><label>Limit ₹</label><input id="bAmt" type="number" min="0" step="any" placeholder="5000"></div>
+</div><button class="btn" onclick="addBudget()">Budget Banao</button></div>
+<div class="card"><h2>📈 Budget Progress</h2><div id="budgetList"></div></div>
+</section>
+
+<section id="tab-goal" class="hidden">
+<div class="f2">
+<div class="card"><h2>🏆 Savings Goals</h2><div id="goalList"></div>
+<div class="noprint"><label>Goal naam</label><input id="gName" placeholder="jaise: Naya phone">
+<div class="f2"><div><label>Target ₹</label><input id="gTarget" type="number" min="0" step="any"></div>
+<div><label>Abhi saved ₹</label><input id="gSaved" type="number" min="0" step="any" value="0"></div></div>
+<button class="btn" onclick="addGoal()">Goal Jodo</button></div></div>
+<div class="card"><h2>🤝 Debt (Lena / Dena)</h2><div id="debtList"></div>
+<div class="noprint"><label>Naam</label><input id="dbName" placeholder="kis se lena/dena hai">
+<div class="f3"><div><label>Type</label><select id="dbDir"><option value="lena">Lena hai</option><option value="dena">Dena hai</option></select></div>
+<div><label>Rakam ₹</label><input id="dbAmt" type="number" min="0" step="any"></div>
+<div><label>Due date</label><input id="dbDue" type="date"></div></div>
+<button class="btn" onclick="addDebt()">Debt Jodo</button></div></div>
+</div>
+</section>
+
+<section id="tab-rec" class="hidden">
+<div class="card noprint"><h2>🔁 Recurring / Bill Reminder</h2>
+<div class="f3">
+<div><label>Kind</label><select id="rKind"><option value="tx">Recurring entry (auto)</option><option value="bill">Bill reminder</option></select></div>
+<div><label>Type</label><select id="rType"><option value="expense">Kharcha</option><option value="income">Income</option></select></div>
+<div><label>Rakam ₹</label><input id="rAmt" type="number" min="0" step="any"></div>
+<div><label>Wallet</label><select id="rWallet"></select></div>
+<div><label>Category</label><select id="rCat"></select></div>
+<div><label>Har</label><select id="rFreq"><option value="daily">Roz</option><option value="weekly">Hafta</option><option value="monthly" selected>Mahina</option></select></div>
+<div><label>Agli date</label><input id="rNext" type="date"></div>
+<div><label>Note</label><input id="rNote" placeholder="jaise: Bijli bill, Rent, Salary"></div>
+</div><button class="btn" onclick="addRecurring()">Jodo</button>
+<p class="lab">Recurring entry due date par apne aap transaction ban jati hai. Bill reminder due par list me dikhta hai, "Paid" dabane par kharcha jud jata hai.</p></div>
+<div class="card"><h2>⏰ Due / Upcoming</h2><div id="recList"></div></div>
+</section>
+
+<section id="tab-rep" class="hidden">
+<div class="f2">
+<div class="card"><h2>🍩 Kharcha Category ke hisaab se (is mahine)</h2><canvas id="chDonut" width="520" height="340"></canvas><div id="donutLegend" class="lab"></div></div>
+<div class="card"><h2>📊 Income vs Kharcha (pichhle 6 mahine)</h2><canvas id="chBar" width="520" height="340"></canvas><div class="lab"><span class="pos">■</span> Income &nbsp;<span class="neg">■</span> Kharcha</div></div>
+</div>
+<div class="card"><h2>📈 Roz ka Kharcha (is mahine)</h2><canvas id="chLine" width="900" height="300"></canvas></div>
+<div class="card noprint"><h2>⬇️ Export / Import / Backup</h2>
+<button class="btn" onclick="exportCSV()">CSV Export</button>
+<label class="btn ghost" style="display:inline-block">CSV Import<input type="file" accept=".csv,text/csv" class="hidden" onchange="importCSV(this)"></label>
+<button class="btn" onclick="printReport()">PDF Report (Print)</button>
+<button class="btn ghost" onclick="exportBackup()">Backup Download (JSON)</button>
+<label class="btn ghost" style="display:inline-block">Backup Restore<input type="file" accept=".json,application/json" class="hidden" onchange="restoreBackup(this)"></label>
+<p class="lab">CSV format: date,type,amount,wallet,category,note. PDF ke liye print screen me "Save as PDF" chuno. Phone badalne se pehle backup zaroor lo.</p></div>
+<div class="card" id="reportCard"><h2>🧾 Mahine ki Report</h2><div id="reportBody"></div></div>
+</section>
+</div>
+<div id="toast"></div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const inr=n=>'₹'+Number(n||0).toLocaleString('en-IN',{maximumFractionDigits:2});
+const today=()=>new Date().toISOString().slice(0,10);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',3200)}
+
+/* ---------- IndexedDB ---------- */
+let db;
+const STORES=['transactions','wallets','categories','budgets','goals','debts','recurring'];
+function openDB(){return new Promise((res,rej)=>{
+ const r=indexedDB.open('soundwave-budget',1);
+ r.onupgradeneeded=()=>{const d=r.result;STORES.forEach(s=>{if(!d.objectStoreNames.contains(s))d.createObjectStore(s,{keyPath:'id'})})};
+ r.onsuccess=()=>{db=r.result;res()};r.onerror=()=>rej(r.error)})}
+const txStore=(s,mode)=>db.transaction(s,mode).objectStore(s);
+const reqP=r=>new Promise((res,rej)=>{r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)});
+const getAll=s=>reqP(txStore(s,'readonly').getAll());
+const put=(s,v)=>reqP(txStore(s,'readwrite').put(v));
+const del=(s,id)=>reqP(txStore(s,'readwrite').delete(id));
+const clearStore=s=>reqP(txStore(s,'readwrite').clear());
+
+let D={transactions:[],wallets:[],categories:[],budgets:[],goals:[],debts:[],recurring:[]};
+async function loadAll(){for(const s of STORES)D[s]=await getAll(s);
+ D.transactions.sort((a,b)=>b.date.localeCompare(a.date)||String(b.id).localeCompare(String(a.id)))}
+
+const DEF_CATS=[['Khana','expense','🍔'],['Kirana','expense','🛒'],['Travel','expense','🚌'],['Bill','expense','💡'],['Recharge','expense','📱'],['Shopping','expense','🛍️'],['Health','expense','💊'],['Padhai','expense','📚'],['Ghar','expense','🏠'],['Salary','income','💼'],['Business','income','🏪'],['Dusri Income','income','💵']];
+async function seed(){if(D.categories.length===0){for(const[n,t,i]of DEF_CATS)await put('categories',{id:uid(),name:n,type:t,icon:i})}
+ if(D.wallets.length===0)await put('wallets',{id:uid(),name:'Cash',opening:0});await loadAll()}
+
+/* ---------- Calculations (hamesha asli transactions se) ---------- */
+function walletBalance(wid){const w=D.wallets.find(x=>x.id===wid);let b=w?Number(w.opening)||0:0;
+ for(const t of D.transactions){if(t.type==='income'&&t.walletId===wid)b+=+t.amount;
+  else if(t.type==='expense'&&t.walletId===wid)b-=+t.amount;
+  else if(t.type==='transfer'){if(t.walletId===wid)b-=+t.amount;if(t.toWalletId===wid)b+=+t.amount}}return b}
+const totalBalance=()=>D.wallets.reduce((s,w)=>s+walletBalance(w.id),0);
+function sumTx(type,from,to,catId){return D.transactions.filter(t=>t.type===type&&t.date>=from&&t.date<=to&&(!catId||catId==='all'||t.categoryId===catId)).reduce((s,t)=>s+(+t.amount),0)}
+function periodRange(p){const n=new Date(),iso=d=>d.toISOString().slice(0,10);
+ if(p==='daily')return[today(),today()];
+ if(p==='weekly'){const d=new Date(n);const day=(d.getDay()+6)%7;d.setDate(d.getDate()-day);const e=new Date(d);e.setDate(e.getDate()+6);return[iso(d),iso(e)]}
+ return[iso(new Date(n.getFullYear(),n.getMonth(),1)),iso(new Date(n.getFullYear(),n.getMonth()+1,0))]}
+const wName=id=>(D.wallets.find(w=>w.id===id)||{}).name||'—';
+const cName=id=>{const c=D.categories.find(x=>x.id===id);return c?(c.icon?c.icon+' ':'')+c.name:'—'};
+
+/* ---------- Render ---------- */
+function fillSelects(){const wOpts=D.wallets.map(w=>`<option value="${w.id}">${esc(w.name)}</option>`).join('');
+ ['qWallet','qTo','rWallet'].forEach(id=>$(id).innerHTML=wOpts||'<option value="">(pehle wallet banao)</option>');
+ $('fWallet').innerHTML='<option value="">Sab wallets</option>'+wOpts;
+ const cats=t=>D.categories.filter(c=>!t||c.type===t).map(c=>`<option value="${c.id}">${esc(c.icon||'')} ${esc(c.name)}</option>`).join('');
+ $('qCat').innerHTML=cats($('qType').value==='income'?'income':'expense');
+ $('rCat').innerHTML=cats($('rType').value);
+ $('fCat').innerHTML='<option value="">Sab categories</option>'+cats();
+ $('bCat').innerHTML='<option value="all">Sab kharcha (overall)</option>'+cats('expense')}
+function txRow(t,actions){const sign=t.type==='income'?'+':t.type==='expense'?'−':'⇄';
+ const cls=t.type==='income'?'pos':t.type==='expense'?'neg':'warn';
+ const sub=t.type==='transfer'?`${esc(wName(t.walletId))} → ${esc(wName(t.toWalletId))}`:`${esc(cName(t.categoryId))} • ${esc(wName(t.walletId))}`;
+ return `<div class="row"><div><b>${esc(t.note||sub)}</b><div class="lab">${t.date} • ${sub}</div></div>
+ <div style="text-align:right"><b class="${cls}">${sign} ${inr(t.amount)}</b>
+ ${actions?`<div class="noprint"><button class="btn ghost small" onclick="editTx('${t.id}')">✏️ Edit</button><button class="btn danger small" onclick="deleteTx('${t.id}')">🗑️</button></div>`:''}</div></div>`}
+function renderDash(){const[from,to]=periodRange('monthly');const inc=sumTx('income',from,to),exp=sumTx('expense',from,to);
+ $('dTotal').textContent=inr(totalBalance());
+ $('dWallets').textContent=D.wallets.map(w=>`${w.name}: ${inr(walletBalance(w.id))}`).join(' • ')||'Koi wallet nahi';
+ $('dInc').textContent=inr(inc);$('dExp').textContent=inr(exp);
+ $('dSave').textContent=inr(inc-exp);$('dSave').className=inc-exp>=0?'pos':'neg';
+ $('dToday').textContent=inr(sumTx('expense',today(),today()));
+ const mb=D.budgets.filter(b=>b.period==='monthly');
+ $('dBudgetHint').textContent=mb.length?mb.map(b=>{const s=sumTx('expense',from,to,b.categoryId);return `${b.categoryId==='all'?'Mahina budget':cName(b.categoryId)}: ${inr(s)} / ${inr(b.amount)}${s>b.amount?' ⚠️ zyada!':''}`}).join(' • '):'Budget tab me mahine ka budget banao';
+ $('walletList').innerHTML=D.wallets.length?D.wallets.map(w=>`<div class="row"><div><b>👛 ${esc(w.name)}</b><div class="lab">Shuru: ${inr(w.opening)}</div></div><div><b class="${walletBalance(w.id)>=0?'pos':'neg'}">${inr(walletBalance(w.id))}</b> <button class="btn danger small noprint" onclick="deleteWallet('${w.id}')">🗑️</button></div></div>`).join(''):'<div class="empty">Koi wallet nahi hai.<br>Neeche naam likh kar pehla wallet banao.</div>';
+ $('catList').innerHTML=D.categories.map(c=>`<span class="pill" style="margin:2px">${esc(c.icon||'')} ${esc(c.name)} (${c.type==='income'?'Income':'Kharcha'}) <a href="#" onclick="deleteCategory('${c.id}');return false" style="color:var(--red)">✕</a></span>`).join('')||'<div class="empty">Koi category nahi</div>';
+ $('recentList').innerHTML=D.transactions.length?D.transactions.slice(0,8).map(t=>txRow(t,false)).join(''):'<div class="empty">Abhi koi entry nahi hai.<br>Upar "Jaldi Entry" se pehli income ya kharcha jodo.</div>'}
+function renderTx(){const q=$('fSearch').value.toLowerCase(),ty=$('fType').value,w=$('fWallet').value,c=$('fCat').value,fr=$('fFrom').value,to=$('fTo').value;
+ const list=D.transactions.filter(t=>(!ty||t.type===ty)&&(!w||t.walletId===w||t.toWalletId===w)&&(!c||t.categoryId===c)&&(!fr||t.date>=fr)&&(!to||t.date<=to)&&(!q||(t.note||'').toLowerCase().includes(q)||cName(t.categoryId).toLowerCase().includes(q)));
+ const inc=list.filter(t=>t.type==='income').reduce((s,t)=>s+ +t.amount,0),exp=list.filter(t=>t.type==='expense').reduce((s,t)=>s+ +t.amount,0);
+ $('txSummary').textContent=`${list.length} entries • Income ${inr(inc)} • Kharcha ${inr(exp)} • Fark ${inr(inc-exp)}`;
+ $('txList').innerHTML=list.length?list.map(t=>txRow(t,true)).join(''):'<div class="empty">Koi entry nahi mili.</div>'}
+function renderBudgets(){$('budgetList').innerHTML=D.budgets.length?D.budgets.map(b=>{const[from,to]=periodRange(b.period);
+ const spent=sumTx('expense',from,to,b.categoryId),pct=b.amount>0?Math.min(100,spent/b.amount*100):0,over=spent>b.amount;
+ const pl={daily:'Roz',weekly:'Hafta',monthly:'Mahina'}[b.period];
+ return `<div class="row" style="display:block"><div style="display:flex;justify-content:space-between;flex-wrap:wrap"><b>${pl} — ${b.categoryId==='all'?'Sab kharcha':esc(cName(b.categoryId))}</b><span class="${over?'neg':'pos'}">${inr(spent)} / ${inr(b.amount)} ${over?'⚠️ Budget se zyada!':'• Baaki '+inr(b.amount-spent)}</span></div>
+ <div class="bar ${over?'over':''}"><i style="width:${pct}%"></i></div>
+ <button class="btn danger small noprint" onclick="deleteBudget('${b.id}')">🗑️ Hatao</button></div>`}).join(''):'<div class="empty">Koi budget nahi hai. Upar se pehla budget banao.</div>'}
+function renderGoals(){$('goalList').innerHTML=D.goals.length?D.goals.map(g=>{const pct=g.target>0?Math.min(100,g.saved/g.target*100):0;
+ return `<div class="row" style="display:block"><div style="display:flex;justify-content:space-between;flex-wrap:wrap"><b>🏆 ${esc(g.name)}</b><span>${inr(g.saved)} / ${inr(g.target)} (${pct.toFixed(0)}%)</span></div>
+ <div class="bar"><i style="width:${pct}%"></i></div>
+ <button class="btn ghost small noprint" onclick="goalAdd('${g.id}')">➕ Paise jodo</button><button class="btn danger small noprint" onclick="deleteGoal('${g.id}')">🗑️</button></div>`}).join(''):'<div class="empty">Koi goal nahi hai.</div>';
+ $('debtList').innerHTML=D.debts.length?D.debts.map(d=>{const left=d.amount-(d.paid||0);
+ return `<div class="row"><div><b>${d.direction==='lena'?'🟢 Lena hai':'🔴 Dena hai'} — ${esc(d.name)}</b><div class="lab">${inr(d.amount)} me se ${inr(d.paid||0)} ho gaya${d.due?' • Due '+d.due:''}${left<=0?' • ✅ Clear':''}</div></div>
+ <div><b class="${d.direction==='lena'?'pos':'neg'}">${inr(left)}</b><div class="noprint">${left>0?`<button class="btn ghost small" onclick="debtPay('${d.id}')">${d.direction==='lena'?'Mila':'Diya'}</button>`:''}<button class="btn danger small" onclick="deleteDebt('${d.id}')">🗑️</button></div></div></div>`}).join(''):'<div class="empty">Koi debt nahi hai.</div>'}
+function renderRec(){const list=[...D.recurring].sort((a,b)=>a.nextDate.localeCompare(b.nextDate));
+ $('recList').innerHTML=list.length?list.map(r=>{const due=r.nextDate<=today();
+ return `<div class="row"><div><b>${r.kind==='bill'?'🧾 Bill':'🔁 Recurring'} — ${esc(r.note||cName(r.categoryId))}</b>
+ <div class="lab">${r.type==='income'?'Income':'Kharcha'} • ${{daily:'Roz',weekly:'Har hafta',monthly:'Har mahina'}[r.freq]} • Agli date ${r.nextDate}${due?' <span class="warn">⚠️ Due hai!</span>':''}</div></div>
+ <div><b>${inr(r.amount)}</b><div class="noprint">${r.kind==='bill'&&due?`<button class="btn small" onclick="payBill('${r.id}')">Paid ✓</button>`:''}<button class="btn danger small" onclick="deleteRec('${r.id}')">🗑️</button></div></div></div>`}).join(''):'<div class="empty">Koi recurring ya bill nahi hai.</div>'}
+function renderAll(){fillSelects();renderDash();renderTx();renderBudgets();renderGoals();renderRec();drawCharts();renderReport()}
+
+/* ---------- Charts (canvas, bina library) ---------- */
+const COLORS=['#22d3ee','#34d399','#fbbf24','#fb7185','#a78bfa','#f97316','#38bdf8','#4ade80','#f472b6','#eab308'];
+function drawCharts(){drawDonut();drawBar();drawLine()}
+function drawDonut(){const cv=$('chDonut');if(!cv)return;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);
+ const[from,to]=periodRange('monthly');const by={};
+ D.transactions.filter(t=>t.type==='expense'&&t.date>=from&&t.date<=to).forEach(t=>by[t.categoryId]=(by[t.categoryId]||0)+ +t.amount);
+ const entries=Object.entries(by).sort((a,b)=>b[1]-a[1]);const total=entries.reduce((s,e)=>s+e[1],0);
+ if(!total){x.fillStyle='#8fb3ad';x.font='18px system-ui';x.fillText('Is mahine kharcha nahi hai',120,170);$('donutLegend').textContent='';return}
+ let a=-Math.PI/2;entries.forEach(([cid,v],i)=>{const sw=v/total*Math.PI*2;x.beginPath();x.moveTo(260,170);x.arc(260,170,140,a,a+sw);x.closePath();x.fillStyle=COLORS[i%COLORS.length];x.fill();a+=sw});
+ x.globalCompositeOperation='destination-out';x.beginPath();x.arc(260,170,82,0,7);x.fill();x.globalCompositeOperation='source-over';
+ x.fillStyle='#e8f6f3';x.font='bold 24px system-ui';x.textAlign='center';x.fillText(inr(total),260,178);x.textAlign='left';
+ $('donutLegend').innerHTML=entries.map(([cid,v],i)=>`<span style="color:${COLORS[i%COLORS.length]}">■</span> ${esc(cName(cid))}: ${inr(v)} (${(v/total*100).toFixed(0)}%)`).join('<br>')}
+function drawBar(){const cv=$('chBar');if(!cv)return;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);
+ const now=new Date(),months=[];for(let i=5;i>=0;i--){const d=new Date(now.getFullYear(),now.getMonth()-i,1);
+  const from=d.toISOString().slice(0,10),to=new Date(d.getFullYear(),d.getMonth()+1,0).toISOString().slice(0,10);
+  months.push({lab:d.toLocaleDateString('en-IN',{month:'short'}),inc:sumTx('income',from,to),exp:sumTx('expense',from,to)})}
+ const max=Math.max(1,...months.flatMap(m=>[m.inc,m.exp]));const bw=30,gap=(cv.width-40)/6;
+ x.strokeStyle='#16303a';x.beginPath();x.moveTo(20,290);x.lineTo(cv.width-10,290);x.stroke();
+ months.forEach((m,i)=>{const bx=30+i*gap;
+  x.fillStyle='#34d399';x.fillRect(bx,290-m.inc/max*240,bw,m.inc/max*240);
+  x.fillStyle='#fb7185';x.fillRect(bx+bw+3,290-m.exp/max*240,bw,m.exp/max*240);
+  x.fillStyle='#8fb3ad';x.font='14px system-ui';x.fillText(m.lab,bx+8,312)});
+ x.fillStyle='#8fb3ad';x.font='13px system-ui';x.fillText('Sabse zyada: '+inr(max),20,24)}
+function drawLine(){const cv=$('chLine');if(!cv)return;const x=cv.getContext('2d');x.clearRect(0,0,cv.width,cv.height);
+ const now=new Date(),days=new Date(now.getFullYear(),now.getMonth()+1,0).getDate(),vals=[];
+ for(let d=1;d<=days;d++){const ds=`${now.getFullYear()}-${String(now.getMonth()+1).padStart(2,'0')}-${String(d).padStart(2,'0')}`;vals.push(sumTx('expense',ds,ds))}
+ const max=Math.max(1,...vals),W=cv.width-60,H=220;
+ x.strokeStyle='#16303a';x.beginPath();x.moveTo(40,20+H);x.lineTo(40+W,20+H);x.stroke();
+ x.beginPath();vals.forEach((v,i)=>{const px=40+W*i/(days-1||1),py=20+H-v/max*H;i?x.lineTo(px,py):x.moveTo(px,py)});
+ x.strokeStyle='#22d3ee';x.lineWidth=2.5;x.stroke();
+ x.lineTo(40+W,20+H);x.lineTo(40,20+H);x.closePath();x.fillStyle='rgba(34,211,238,.15)';x.fill();
+ x.fillStyle='#8fb3ad';x.font='13px system-ui';x.fillText('1 tareekh',40,20+H+22);x.fillText(days+' tareekh',40+W-60,20+H+22);x.fillText('Sabse zyada ek din: '+inr(max),40,16)}
+function renderReport(){const[from,to]=periodRange('monthly');const inc=sumTx('income',from,to),exp=sumTx('expense',from,to);
+ const by={};D.transactions.filter(t=>t.type==='expense'&&t.date>=from&&t.date<=to).forEach(t=>by[t.categoryId]=(by[t.categoryId]||0)+ +t.amount);
+ $('reportBody').innerHTML=`<div class="row"><span>Total Balance</span><b>${inr(totalBalance())}</b></div>
+ <div class="row"><span>Is mahine Income</span><b class="pos">${inr(inc)}</b></div>
+ <div class="row"><span>Is mahine Kharcha</span><b class="neg">${inr(exp)}</b></div>
+ <div class="row"><span>Bachat</span><b>${inr(inc-exp)}</b></div>`+
+ Object.entries(by).sort((a,b)=>b[1]-a[1]).map(([c,v])=>`<div class="row"><span>${esc(cName(c))}</span><span>${inr(v)}</span></div>`).join('')}
+
+/* ---------- Actions ---------- */
+let editId=null;
+async function quickAdd(){const type=$('qType').value,amt=parseFloat($('qAmt').value),wid=$('qWallet').value;
+ if(!wid)return toast('Pehle wallet banao');
+ if(!(amt>0))return toast('Sahi rakam likho');
+ const t={id:editId||uid(),type,amount:amt,walletId:wid,toWalletId:type==='transfer'?$('qTo').value:null,
+  categoryId:type==='transfer'?null:$('qCat').value,date:$('qDate').value||today(),note:$('qNote').value.trim()};
+ if(type==='transfer'&&(!t.toWalletId||t.toWalletId===wid))return toast('Transfer ke liye dusra wallet chuno');
+ await put('transactions',t);editId=null;$('qAmt').value='';$('qNote').value='';
+ await loadAll();renderAll();toast('✅ Entry save ho gayi')}
+function editTx(id){const t=D.transactions.find(x=>x.id===id);if(!t)return;editId=id;
+ showTab('dash');$('qType').value=t.type;syncQuick();$('qAmt').value=t.amount;$('qDate').value=t.date;
+ $('qWallet').value=t.walletId;if(t.toWalletId)$('qTo').value=t.toWalletId;if(t.categoryId)$('qCat').value=t.categoryId;
+ $('qNote').value=t.note||'';window.scrollTo({top:0,behavior:'smooth'});toast('✏️ Upar form me badal kar Save dabao')}
+async function deleteTx(id){if(!confirm('Ye entry delete kar dun?'))return;await del('transactions',id);await loadAll();renderAll();toast('🗑️ Delete ho gayi')}
+async function addWallet(){const n=$('wName').value.trim();if(!n)return toast('Wallet ka naam likho');
+ await put('wallets',{id:uid(),name:n,opening:parseFloat($('wOpen').value)||0});$('wName').value='';$('wOpen').value=0;
+ await loadAll();renderAll();toast('👛 Wallet jud gaya')}
+async function deleteWallet(id){if(D.transactions.some(t=>t.walletId===id||t.toWalletId===id))return toast('Is wallet me entries hain, pehle wo hatao');
+ if(!confirm('Wallet delete kar dun?'))return;await del('wallets',id);await loadAll();renderAll()}
+async function addCategory(){const n=$('cName').value.trim();if(!n)return toast('Category ka naam likho');
+ await put('categories',{id:uid(),name:n,type:$('cType').value,icon:'🏷️'});$('cName').value='';
+ await loadAll();renderAll();toast('🏷️ Category jud gayi')}
+async function deleteCategory(id){if(D.transactions.some(t=>t.categoryId===id))return toast('Is category me entries hain, pehle wo hatao');
+ await del('categories',id);await loadAll();renderAll()}
+async function addBudget(){const amt=parseFloat($('bAmt').value);if(!(amt>0))return toast('Budget limit likho');
+ await put('budgets',{id:uid(),period:$('bPeriod').value,categoryId:$('bCat').value,amount:amt});$('bAmt').value='';
+ await loadAll();renderAll();toast('🎯 Budget ban gaya')}
+async function deleteBudget(id){await del('budgets',id);await loadAll();renderAll()}
+async function addGoal(){const n=$('gName').value.trim(),tg=parseFloat($('gTarget').value);
+ if(!n||!(tg>0))return toast('Goal naam aur target likho');
+ await put('goals',{id:uid(),name:n,target:tg,saved:parseFloat($('gSaved').value)||0});
+ $('gName').value='';$('gTarget').value='';$('gSaved').value=0;await loadAll();renderAll();toast('🏆 Goal jud gaya')}
+async function goalAdd(id){const g=D.goals.find(x=>x.id===id);const v=parseFloat(prompt('Kitne paise jodne hain? ₹'));if(!(v>0))return;
+ g.saved=(+g.saved||0)+v;await put('goals',g);await loadAll();renderAll();toast('🏆 '+inr(v)+' jud gaya')}
+async function deleteGoal(id){if(!confirm('Goal delete kar dun?'))return;await del('goals',id);await loadAll();renderAll()}
+async function addDebt(){const n=$('dbName').value.trim(),amt=parseFloat($('dbAmt').value);
+ if(!n||!(amt>0))return toast('Naam aur rakam likho');
+ await put('debts',{id:uid(),name:n,direction:$('dbDir').value,amount:amt,paid:0,due:$('dbDue').value||''});
+ $('dbName').value='';$('dbAmt').value='';await loadAll();renderAll();toast('🤝 Debt jud gaya')}
+async function debtPay(id){const d=D.debts.find(x=>x.id===id);const v=parseFloat(prompt((d.direction==='lena'?'Kitna mila? ₹':'Kitna diya? ₹')));if(!(v>0))return;
+ d.paid=Math.min(d.amount,(+d.paid||0)+v);await put('debts',d);await loadAll();renderAll();toast('✅ Update ho gaya')}
+async function deleteDebt(id){if(!confirm('Debt delete kar dun?'))return;await del('debts',id);await loadAll();renderAll()}
+async function addRecurring(){const amt=parseFloat($('rAmt').value);if(!(amt>0))return toast('Rakam likho');
+ if(!$('rWallet').value)return toast('Pehle wallet banao');
+ await put('recurring',{id:uid(),kind:$('rKind').value,type:$('rType').value,amount:amt,walletId:$('rWallet').value,
+  categoryId:$('rCat').value,freq:$('rFreq').value,nextDate:$('rNext').value||today(),note:$('rNote').value.trim(),active:true});
+ $('rAmt').value='';$('rNote').value='';await loadAll();await runRecurring();renderAll();toast('🔁 Jud gaya')}
+function advanceDate(ds,freq){const d=new Date(ds+'T00:00:00');
+ if(freq==='daily')d.setDate(d.getDate()+1);else if(freq==='weekly')d.setDate(d.getDate()+7);else d.setMonth(d.getMonth()+1);
+ return d.toISOString().slice(0,10)}
+async function runRecurring(){let made=0;
+ for(const r of D.recurring){if(r.kind!=='tx'||!r.active)continue;let guard=0;
+  while(r.nextDate<=today()&&guard++<60){await put('transactions',{id:uid(),type:r.type,amount:+r.amount,walletId:r.walletId,
+   toWalletId:null,categoryId:r.categoryId,date:r.nextDate,note:(r.note||'Recurring')+' (auto)'});
+   r.nextDate=advanceDate(r.nextDate,r.freq);made++}
+  if(guard)await put('recurring',r)}
+ if(made){await loadAll();toast('🔁 '+made+' recurring entry apne aap jud gayi')}}
+async function payBill(id){const r=D.recurring.find(x=>x.id===id);if(!r)return;
+ await put('transactions',{id:uid(),type:'expense',amount:+r.amount,walletId:r.walletId,toWalletId:null,
+  categoryId:r.categoryId,date:today(),note:r.note||'Bill paid'});
+ r.nextDate=advanceDate(r.nextDate,r.freq);await put('recurring',r);
+ await loadAll();renderAll();toast('🧾 Bill paid, kharcha jud gaya')}
+async function deleteRec(id){if(!confirm('Ye hata dun?'))return;await del('recurring',id);await loadAll();renderAll()}
+
+/* ---------- CSV / Backup / PDF ---------- */
+function download(name,content,type){const a=document.createElement('a');
+ a.href=URL.createObjectURL(new Blob([content],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000)}
+const csvEsc=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+function exportCSV(){const rows=[['date','type','amount','wallet','toWallet','category','note']];
+ [...D.transactions].sort((a,b)=>a.date.localeCompare(b.date)).forEach(t=>rows.push([t.date,t.type,t.amount,wName(t.walletId),t.toWalletId?wName(t.toWalletId):'',t.categoryId?cName(t.categoryId).replace(/^\S+\s/,''):'',t.note||'']));
+ download('budget-transactions.csv',rows.map(r=>r.map(csvEsc).join(',')).join('\n'),'text/csv');toast('⬇️ CSV download ho gaya')}
+function parseCSV(text){const rows=[];let row=[],cur='',q=false;
+ for(let i=0;i<text.length;i++){const c=text[i];
+  if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++}else q=false}else cur+=c}
+  else if(c==='"')q=true;else if(c===','){row.push(cur);cur=''}
+  else if(c==='\n'||c==='\r'){if(c==='\r'&&text[i+1]==='\n')i++;row.push(cur);cur='';if(row.some(v=>v!==''))rows.push(row);row=[]}
+  else cur+=c}
+ row.push(cur);if(row.some(v=>v!==''))rows.push(row);return rows}
+async function importCSV(inp){const f=inp.files[0];if(!f)return;const rows=parseCSV(await f.text());
+ if(rows.length<2)return toast('CSV khaali hai');
+ const head=rows[0].map(h=>h.trim().toLowerCase());const ix=n=>head.indexOf(n);
+ let n=0;for(const r of rows.slice(1)){const amt=parseFloat(r[ix('amount')]);const type=(r[ix('type')]||'expense').trim();
+  if(!(amt>0)||!['income','expense','transfer'].includes(type))continue;
+  const wname=(r[ix('wallet')]||'Cash').trim();let w=D.wallets.find(x=>x.name===wname);
+  if(!w){w={id:uid(),name:wname,opening:0};await put('wallets',w);D.wallets.push(w)}
+  const cname=(r[ix('category')]||'').trim();let c=D.categories.find(x=>x.name===cname);
+  if(cname&&!c&&type!=='transfer'){c={id:uid(),name:cname,type,icon:'🏷️'};await put('categories',c);D.categories.push(c)}
+  let to=null;const toname=ix('towallet')>=0?(r[ix('towallet')]||'').trim():'';
+  if(type==='transfer'&&toname){to=D.wallets.find(x=>x.name===toname);
+   if(!to){to={id:uid(),name:toname,opening:0};await put('wallets',to);D.wallets.push(to)}}
+  await put('transactions',{id:uid(),type,amount:amt,walletId:w.id,toWalletId:to?to.id:null,
+   categoryId:c?c.id:null,date:(r[ix('date')]||today()).trim()||today(),note:ix('note')>=0?r[ix('note')]:''});n++}
+ inp.value='';await loadAll();renderAll();toast('⬆️ '+n+' entries import ho gayi')}
+function exportBackup(){download('budget-backup.json',JSON.stringify({app:'soundwave-budget',version:1,data:D},null,2),'application/json');toast('⬇️ Backup download ho gaya')}
+async function restoreBackup(inp){const f=inp.files[0];if(!f)return;
+ try{const j=JSON.parse(await f.text());const data=j.data||j;
+  if(!confirm('Backup restore karne se abhi ka data badal jayega. Pakka?')){inp.value='';return}
+  for(const s of STORES){await clearStore(s);for(const v of(data[s]||[]))await put(s,v)}
+  await loadAll();renderAll();toast('✅ Backup restore ho gaya')}catch(e){toast('❌ Backup file sahi nahi hai')}
+ inp.value=''}
+function printReport(){showTab('rep');setTimeout(()=>window.print(),150)}
+
+/* ---------- UI wiring ---------- */
+function showTab(t){document.querySelectorAll('#tabs button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+ ['dash','tx','bud','goal','rec','rep'].forEach(x=>$('tab-'+x).classList.toggle('hidden',x!==t));
+ if(t==='rep')drawCharts()}
+$('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)showTab(b.dataset.t)});
+function syncQuick(){const tr=$('qType').value==='transfer';
+ $('qToWrap').classList.toggle('hidden',!tr);$('qCatWrap').classList.toggle('hidden',tr);fillSelects()}
+$('qType').addEventListener('change',syncQuick);
+$('rType').addEventListener('change',fillSelects);
+
+(async()=>{try{await openDB();await loadAll();await seed();await runRecurring();
+ $('qDate').value=today();$('rNext').value=today();syncQuick();renderAll()}
+ catch(e){document.body.insertAdjacentHTML('beforeend','<div class="empty">⚠️ Is browser me data save nahi ho pa raha (IndexedDB band hai). Chrome me kholo.</div>')}})();
+</script>
+</body>
+</html>
