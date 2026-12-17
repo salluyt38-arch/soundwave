@@ -35,6 +35,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="permissions-manager.js"></script>
     <link rel="stylesheet" href="style.css?v=20261208_responsive_v64">
+    <script>try{document.documentElement.dataset.swTheme=localStorage.getItem("sw_theme")||"gold"}catch(e){document.documentElement.dataset.swTheme="gold"}</script>
+    <link rel="stylesheet" href="premium-theme.css?v=1">
     <link rel="manifest" href="manifest.json">
 
 
@@ -261,6 +263,16 @@
                     <div class="live-stream-badge">
                         <span class="pulse-dot"></span>
                         <span>Screen-Off Background Play</span>
+                    </div>
+                </div>
+                <div class="sw-theme-picker" aria-label="Colour theme">
+                    <div class="sw-theme-title">COLOUR THEME</div>
+                    <div class="sw-theme-dots">
+                        <button type="button" class="sw-theme-dot" data-sw-theme-btn="gold" title="Obsidian Gold" aria-label="Obsidian Gold" style="background:linear-gradient(135deg,#f3d27a,#8a6d1f)"></button>
+                        <button type="button" class="sw-theme-dot" data-sw-theme-btn="violet" title="Midnight Violet" aria-label="Midnight Violet" style="background:linear-gradient(135deg,#c4b5fd,#6d28d9)"></button>
+                        <button type="button" class="sw-theme-dot" data-sw-theme-btn="emerald" title="Emerald Noir" aria-label="Emerald Noir" style="background:linear-gradient(135deg,#6ee7c8,#047857)"></button>
+                        <button type="button" class="sw-theme-dot" data-sw-theme-btn="rose" title="Rose Quartz" aria-label="Rose Quartz" style="background:linear-gradient(135deg,#ffc2d4,#be185d)"></button>
+                        <button type="button" class="sw-theme-dot" data-sw-theme-btn="sapphire" title="Sapphire Night" aria-label="Sapphire Night" style="background:linear-gradient(135deg,#9cc9ff,#1d4ed8)"></button>
                     </div>
                 </div>
             </aside>
@@ -3643,5 +3655,13 @@
 
 
     
+<script>
+(function(){var names={gold:1,violet:1,emerald:1,rose:1,sapphire:1};
+function apply(t){if(!names[t])t="gold";document.documentElement.dataset.swTheme=t;
+try{localStorage.setItem("sw_theme",t)}catch(e){}
+document.querySelectorAll("[data-sw-theme-btn]").forEach(function(b){b.setAttribute("aria-pressed",b.dataset.swThemeBtn===t?"true":"false")});}
+document.querySelectorAll("[data-sw-theme-btn]").forEach(function(b){b.addEventListener("click",function(){apply(b.dataset.swThemeBtn)})});
+apply(document.documentElement.dataset.swTheme||"gold");})();
+</script>
 </body>
 </html>
