@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<title>Digital Khata — SoundWave</title>
+<meta name="description" content="KhataBook jaisa digital khata — graahak ka udhaar, payment aur baaki hisaab, bol kar entry ke saath.">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#0b0f14;--card:#151c26;--card2:#1b2432;--line:#263143;--text:#f2f5f9;--muted:#9fb0c3;--green:#22c55e;--red:#f87171;--accent:#f59e0b;--blue:#38bdf8}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.wrap{max-width:640px;margin:0 auto;padding:14px 14px 96px}
+header{display:flex;align-items:center;gap:12px;padding:8px 0 14px}
+.back{color:var(--text);text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 13px;font-size:15px}
+h1{font-size:22px} .sub{color:var(--muted);font-size:13px;margin-top:2px}
+.summary{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+.sum{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px}
+.sum small{color:var(--muted);display:block;font-size:12px;margin-bottom:5px}
+.sum b{font-size:19px}.green{color:var(--green)}.red{color:var(--red)}
+.searchrow{display:flex;gap:8px;margin-bottom:10px}
+input,textarea,select{width:100%;background:var(--card);border:1px solid var(--line);color:var(--text);border-radius:13px;padding:13px;font-size:16px;outline:none}
+input:focus,textarea:focus{border-color:var(--accent)}
+.micbtn{flex:0 0 auto;width:50px;border-radius:13px;border:1px solid var(--line);background:var(--card2);color:var(--text);font-size:20px;cursor:pointer}
+.chips{display:flex;gap:8px;margin-bottom:14px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--card);color:var(--muted);padding:8px 15px;border-radius:999px;font-size:14px;cursor:pointer}
+.chip.active{background:var(--accent);color:#111;border-color:var(--accent);font-weight:700}
+.cust{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;cursor:pointer;width:100%;text-align:left;color:var(--text)}
+.avatar{width:46px;height:46px;border-radius:50%;background:linear-gradient(135deg,#f59e0b,#ef4444);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:19px;flex:0 0 auto;color:#fff}
+.cust .info{flex:1;min-width:0}.cust .name{font-weight:700;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.cust .meta{color:var(--muted);font-size:13px;margin-top:2px}
+.bal{text-align:right}.bal b{font-size:17px}.bal small{display:block;color:var(--muted);font-size:11px}
+.empty{text-align:center;color:var(--muted);padding:44px 18px;background:var(--card);border:1px dashed var(--line);border-radius:16px;line-height:1.6}
+.fab{position:fixed;right:18px;bottom:22px;background:var(--accent);color:#111;border:none;border-radius:999px;padding:16px 22px;font-size:16px;font-weight:800;box-shadow:0 10px 28px rgba(0,0,0,.5);cursor:pointer;z-index:20}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:14px}
+.card h2{font-size:18px;margin-bottom:12px}
+.field{margin-bottom:12px}.field label{display:block;color:var(--muted);font-size:13px;margin-bottom:6px}
+.fieldrow{display:flex;gap:8px}
+.btn{border:none;border-radius:13px;padding:14px 18px;font-size:16px;font-weight:700;cursor:pointer;width:100%}
+.btn-accent{background:var(--accent);color:#111}.btn-green{background:var(--green);color:#06280f}.btn-red{background:#7f1d1d;color:#fecaca}
+.btn-ghost{background:var(--card2);color:var(--text);border:1px solid var(--line)}
+.btnrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.typebtn{padding:14px;border-radius:13px;border:2px solid var(--line);background:var(--card2);color:var(--muted);font-size:16px;font-weight:700;cursor:pointer}
+.typebtn.sel-gave{border-color:var(--red);color:var(--red);background:rgba(248,113,113,.1)}
+.typebtn.sel-got{border-color:var(--green);color:var(--green);background:rgba(34,197,94,.1)}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.actions .btn{padding:12px;font-size:14px}
+.entry{display:flex;gap:10px;padding:12px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+.entry:last-child{border-bottom:none}
+.entry .einfo{flex:1}.entry .enote{font-size:15px}.entry .edate{color:var(--muted);font-size:12px;margin-top:2px}
+.entry .eamt{font-weight:800;text-align:right}.entry .eamt small{display:block;font-weight:400;color:var(--muted);font-size:11px}
+.del{background:none;border:none;color:var(--muted);font-size:16px;cursor:pointer;padding:2px}
+.bigbal{text-align:center;padding:8px 0 4px}.bigbal b{font-size:34px}.bigbal small{display:block;color:var(--muted);margin-top:3px}
+.hidden{display:none!important}
+.toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:#111827;border:1px solid var(--line);color:var(--text);padding:12px 18px;border-radius:999px;font-size:14px;z-index:60;opacity:0;pointer-events:none;transition:opacity .25s;max-width:92vw;text-align:center}
+.toast.show{opacity:1}
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.72);z-index:50;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--card);width:100%;max-width:640px;border-radius:24px 24px 0 0;padding:22px 18px calc(22px + env(safe-area-inset-bottom));text-align:center;max-height:92vh;overflow:auto}
+.sheet h2{font-size:19px;margin-bottom:6px}
+.vstatus{color:var(--muted);font-size:15px;min-height:44px;line-height:1.5;margin-bottom:8px}
+.bigmic{width:96px;height:96px;border-radius:50%;border:none;background:var(--accent);font-size:42px;cursor:pointer;margin:8px auto 16px;display:block}
+.bigmic.listening{animation:pulse 1.2s infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(245,158,11,.55)}70%{box-shadow:0 0 0 30px rgba(245,158,11,0)}100%{box-shadow:0 0 0 0 rgba(245,158,11,0)}}
+.langrow{display:flex;gap:8px;justify-content:center;margin-bottom:14px}
+.sheet textarea{min-height:76px;text-align:left;margin-bottom:12px}
+.hint{color:var(--muted);font-size:13px;line-height:1.6;margin-top:12px}
+.voiceentry{width:100%;background:linear-gradient(135deg,#f59e0b,#ef4444);color:#fff;border:none;border-radius:14px;padding:16px;font-size:17px;font-weight:800;cursor:pointer;margin-bottom:14px}
+footer{color:var(--muted);font-size:12px;text-align:center;margin-top:20px;line-height:1.6}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <a class="back" href="index.html">← Home</a>
+    <div><h1>📒 Digital Khata</h1><div class="sub">Udhaar aur payment ka hisaab — phone me save rehta hai</div></div>
+  </header>
+
+  <!-- LIST VIEW -->
+  <main id="listView">
+    <div class="summary">
+      <div class="sum"><small>Lena hai</small><b class="green" id="sumLena">₹0</b></div>
+      <div class="sum"><small>Dena hai</small><b class="red" id="sumDena">₹0</b></div>
+      <div class="sum"><small>Graahak</small><b id="sumCount">0</b></div>
+    </div>
+    <div class="searchrow">
+      <input id="search" type="search" placeholder="Naam ya mobile khojo…" autocomplete="off">
+      <button class="micbtn" data-voice="search" title="Bol kar khojo">🎙️</button>
+    </div>
+    <div class="chips">
+      <button class="chip active" data-filter="all">Sab</button>
+      <button class="chip" data-filter="lena">Lena hai</button>
+      <button class="chip" data-filter="dena">Dena hai</button>
+      <button class="chip" data-filter="clear">Hisaab clear</button>
+    </div>
+    <div id="custList"></div>
+    <div class="actions" style="margin-top:14px">
+      <button class="btn btn-ghost" id="csvAll">⬇️ CSV Download</button>
+      <button class="btn btn-ghost" id="copyAll">📋 Hisaab Copy</button>
+    </div>
+  </main>
+
+  <!-- ADD CUSTOMER -->
+  <main id="addView" class="hidden">
+    <div class="card">
+      <h2>Naya Graahak Jodo</h2>
+      <div class="field"><label>Naam *</label><div class="fieldrow"><input id="newName" placeholder="Jaise: Ramesh Kumar"><button class="micbtn" data-voice="newName">🎙️</button></div></div>
+      <div class="field"><label>Mobile number</label><div class="fieldrow"><input id="newMobile" type="tel" inputmode="tel" placeholder="10 digit mobile"><button class="micbtn" data-voice="newMobile">🎙️</button></div></div>
+      <div class="field"><label>Purana hisaab (agar pehle se baaki hai)</label>
+        <div class="fieldrow">
+          <input id="newOpening" type="number" inputmode="decimal" min="0" placeholder="₹ Rakam">
+          <select id="newOpeningType" style="width:150px"><option value="gave">Lena hai</option><option value="got">Dena hai</option></select>
+        </div>
+      </div>
+      <button class="btn btn-accent" id="saveCustomer">Graahak Save Karo</button>
+      <div style="height:10px"></div>
+      <button class="btn btn-ghost" data-back-list>Wapas</button>
+    </div>
+  </main>
+
+  <!-- DETAIL VIEW -->
+  <main id="detailView" class="hidden">
+    <div class="card">
+      <div style="display:flex;align-items:center;gap:12px">
+        <div class="avatar" id="dAvatar">?</div>
+        <div style="flex:1;min-width:0"><div id="dName" style="font-weight:800;font-size:19px"></div><div id="dMobile" style="color:var(--muted);font-size:14px"></div></div>
+        <button class="del" id="deleteCustomer" title="Graahak hatao">🗑️</button>
+      </div>
+      <div class="bigbal"><b id="dBalance">₹0</b><small id="dBalanceLabel">Hisaab clear hai</small></div>
+    </div>
+
+    <button class="voiceentry" id="voiceEntryBtn">🎙️ Bol kar entry karo</button>
+
+    <div class="card">
+      <h2>Nayi Entry</h2>
+      <div class="btnrow" style="margin-bottom:12px">
+        <button class="typebtn sel-gave" id="typeGave">🔴 Udhaar diya</button>
+        <button class="typebtn" id="typeGot">🟢 Payment mila</button>
+      </div>
+      <div class="field"><label>Rakam (₹) *</label><div class="fieldrow"><input id="entryAmount" type="number" inputmode="decimal" min="0" placeholder="500"><button class="micbtn" data-voice="entryAmount">🎙️</button></div></div>
+      <div class="field"><label>Note (kya diya / kis liye)</label><div class="fieldrow"><input id="entryNote" placeholder="Jaise: cheeni aur tel"><button class="micbtn" data-voice="entryNote">🎙️</button></div></div>
+      <button class="btn btn-accent" id="saveEntry">Entry Save Karo</button>
+    </div>
+
+    <div class="actions">
+      <button class="btn btn-green" id="whatsappBtn">💬 WhatsApp Reminder</button>
+      <button class="btn btn-ghost" id="copyOne">📋 Hisaab Copy</button>
+      <button class="btn btn-ghost" id="csvOne">⬇️ CSV Download</button>
+      <button class="btn btn-ghost" id="clearBtn">✅ Hisaab Clear</button>
+    </div>
+
+    <div class="card"><h2>Entry History</h2><div id="entryList"></div></div>
+    <button class="btn btn-ghost" data-back-list>← Saare Graahak</button>
+  </main>
+
+  <footer>SoundWave Digital Khata • Hisaab isi phone/browser me save hota hai.<br>Phone badlo to CSV download karke rakh lo.</footer>
+</div>
+
+<button class="fab" id="fabAdd">＋ Graahak Jodo</button>
+<div class="toast" id="toast"></div>
+
+<!-- VOICE SHEET -->
+<div class="sheetbg hidden" id="voiceSheet">
+  <div class="sheet">
+    <h2 id="voiceTitle">Bol kar entry karo</h2>
+    <div class="langrow">
+      <button class="chip active" id="langHi">हिंदी</button>
+      <button class="chip" id="langEn">English / Hinglish</button>
+    </div>
+    <button class="bigmic" id="bigMic">🎙️</button>
+    <div class="vstatus" id="voiceStatus">Mic chalu ho raha hai… permission mange to Allow dabao</div>
+    <textarea id="voiceText" placeholder="Boli hui baat yahan likhi aayegi. Galat ho to yahan theek kar lo, ya keyboard ke mic se bolo."></textarea>
+    <button class="btn btn-accent" id="voiceApply">Theek hai, bharo ✓</button>
+    <div style="height:10px"></div>
+    <div class="btnrow">
+      <button class="btn btn-ghost" id="keyboardMic">⌨️ Keyboard ke mic se bolo</button>
+      <button class="btn btn-ghost" id="voiceClose">Band karo</button>
+    </div>
+    <div class="hint" id="voiceHint">Aise bolo: “500 rupaye udhaar diya, cheeni aur tel” ya “200 payment mila”</div>
+  </div>
+</div>
+
+<script>
+"use strict";
+const KEY="soundwave_khata_v1";
+let db={customers:[]};
+try{const raw=localStorage.getItem(KEY); if(raw) db=JSON.parse(raw);}catch(e){}
+if(!Array.isArray(db.customers)) db={customers:[]};
+let filter="all", currentId=null, entryType="gave";
+const $=id=>document.getElementById(id);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(db));}catch(e){toast("Save nahi ho paya — phone ki jagah bhari ho sakti hai");}};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const inr=n=>"₹"+Math.abs(Math.round(n)).toLocaleString("en-IN");
+const balance=c=>c.entries.reduce((s,e)=>s+(e.type==="got"?-e.amount:e.amount),0);
+function toast(msg){const t=$("toast");t.textContent=msg;t.classList.add("show");clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove("show"),2800);}
+function fmtDate(ts){const d=new Date(ts);return d.toLocaleDateString("en-IN",{day:"numeric",month:"short",year:"numeric"})+" • "+d.toLocaleTimeString("en-IN",{hour:"numeric",minute:"2-digit"});}
+
+function show(view){
+  ["listView","addView","detailView"].forEach(v=>$(v).classList.toggle("hidden",v!==view));
+  $("fabAdd").classList.toggle("hidden",view!=="listView");
+  window.scrollTo(0,0);
+}
+function renderList(){
+  const q=$("search").value.trim().toLowerCase();
+  let lena=0,dena=0;
+  db.customers.forEach(c=>{const b=balance(c); if(b>0)lena+=b; else dena+=-b;});
+  $("sumLena").textContent=inr(lena); $("sumDena").textContent=inr(dena); $("sumCount").textContent=db.customers.length;
+  const list=db.customers.filter(c=>{
+    const b=balance(c);
+    if(filter==="lena"&&b<=0)return false;
+    if(filter==="dena"&&b>=0)return false;
+    if(filter==="clear"&&b!==0)return false;
+    if(q&&!(c.name.toLowerCase().includes(q)||(c.mobile||"").includes(q)))return false;
+    return true;
+  }).sort((a,b)=>Math.abs(balance(b))-Math.abs(balance(a)));
+  $("custList").innerHTML=list.length?list.map(c=>{
+    const b=balance(c);
+    const cls=b>0?"green":b<0?"red":"";
+    const label=b>0?"lena hai":b<0?"dena hai":"clear";
+    return `<button class="cust" data-open="${c.id}">
+      <span class="avatar">${esc((c.name||"?").trim().charAt(0).toUpperCase())}</span>
+      <span class="info"><span class="name">${esc(c.name)}</span><span class="meta" style="display:block">${esc(c.mobile||"Mobile nahi diya")} • ${c.entries.length} entry</span></span>
+      <span class="bal"><b class="${cls}">${inr(b)}</b><small>${label}</small></span>
+    </button>`;
+  }).join(""):`<div class="empty">📒 Abhi koi graahak nahi hai.<br>Neeche <b>＋ Graahak Jodo</b> dabakar pehla graahak jodo,<br>phir udhaar/payment ki entry karo.</div>`;
+  document.querySelectorAll("[data-open]").forEach(el=>el.onclick=()=>openCustomer(el.dataset.open));
+}
+function current(){return db.customers.find(c=>c.id===currentId);}
+function openCustomer(id){currentId=id;renderDetail();show("detailView");}
+function renderDetail(){
+  const c=current(); if(!c){show("listView");return;}
+  const b=balance(c);
+  $("dAvatar").textContent=(c.name||"?").trim().charAt(0).toUpperCase();
+  $("dName").textContent=c.name;
+  $("dMobile").textContent=c.mobile?("📱 "+c.mobile):"Mobile nahi diya";
+  $("dBalance").textContent=inr(b);
+  $("dBalance").className=b>0?"green":b<0?"red":"";
+  $("dBalanceLabel").textContent=b>0?"itna lena hai":b<0?"itna dena hai":"Hisaab clear hai ✅";
+  const entries=[...c.entries].sort((a,b2)=>b2.date-a.date);
+  $("entryList").innerHTML=entries.length?entries.map(e=>`
+    <div class="entry">
+      <div class="einfo"><div class="enote">${e.type==="got"?"🟢":"🔴"} ${esc(e.note||(e.type==="got"?"Payment mila":"Udhaar diya"))}</div>
+      <div class="edate">${fmtDate(e.date)}</div></div>
+      <div class="eamt ${e.type==="got"?"green":"red"}">${e.type==="got"?"−":"+"}${inr(e.amount)}<small>${e.type==="got"?"payment mila":"udhaar diya"}</small></div>
+      <button class="del" data-del-entry="${e.id}" title="Entry hatao">🗑️</button>
+    </div>`).join(""):`<div class="empty">Abhi koi entry nahi hai.<br>Upar bol kar ya likh kar pehli entry karo.</div>`;
+  document.querySelectorAll("[data-del-entry]").forEach(el=>el.onclick=()=>{
+    if(!confirm("Ye entry hata dun? Hisaab badal jayega."))return;
+    c.entries=c.entries.filter(e=>e.id!==el.dataset.delEntry); save(); renderDetail(); renderList(); toast("Entry hat gayi");
+  });
+}
+function setType(t){
+  entryType=t;
+  $("typeGave").className="typebtn"+(t==="gave"?" sel-gave":"");
+  $("typeGot").className="typebtn"+(t==="got"?" sel-got":"");
+}
+$("typeGave").onclick=()=>setType("gave");
+$("typeGot").onclick=()=>setType("got");
+$("fabAdd").onclick=()=>show("addView");
+document.querySelectorAll("[data-back-list]").forEach(el=>el.onclick=()=>{renderList();show("listView");});
+document.querySelectorAll("[data-filter]").forEach(el=>el.onclick=()=>{
+  filter=el.dataset.filter;
+  document.querySelectorAll("[data-filter]").forEach(x=>x.classList.toggle("active",x===el));
+  renderList();
+});
+$("search").addEventListener("input",renderList);
+$("saveCustomer").onclick=()=>{
+  const name=$("newName").value.trim();
+  if(!name){toast("Pehle graahak ka naam likho");$("newName").focus();return;}
+  const mobile=$("newMobile").value.replace(/\D/g,"").slice(-10);
+  const opening=parseFloat($("newOpening").value)||0;
+  const c={id:uid(),name,mobile,created:Date.now(),entries:[]};
+  if(opening>0)c.entries.push({id:uid(),type:$("newOpeningType").value,amount:opening,note:"Purana hisaab",date:Date.now()});
+  db.customers.push(c); save();
+  $("newName").value="";$("newMobile").value="";$("newOpening").value="";
+  renderList(); openCustomer(c.id); toast(name+" jud gaya ✅");
+};
+$("saveEntry").onclick=()=>{
+  const c=current(); if(!c)return;
+  const amount=parseFloat($("entryAmount").value);
+  if(!amount||amount<=0){toast("Pehle rakam likho");$("entryAmount").focus();return;}
+  c.entries.push({id:uid(),type:entryType,amount,note:$("entryNote").value.trim(),date:Date.now()});
+  save(); $("entryAmount").value="";$("entryNote").value="";
+  renderDetail(); renderList();
+  toast(entryType==="got"?"Payment mil gaya likh diya ✅":"Udhaar likh diya ✅");
+};
+$("deleteCustomer").onclick=()=>{
+  const c=current(); if(!c)return;
+  if(!confirm(c.name+" aur unka poora hisaab hata dun? Ye wapas nahi aayega."))return;
+  db.customers=db.customers.filter(x=>x.id!==c.id); save(); currentId=null; renderList(); show("listView"); toast("Graahak hat gaya");
+};
+$("clearBtn").onclick=()=>{
+  const c=current(); if(!c)return;
+  const b=balance(c);
+  if(b===0){toast("Hisaab pehle se clear hai ✅");return;}
+  if(!confirm(inr(b)+" ka hisaab clear kar dun? Ek clear entry jud jayegi, purani history rahegi."))return;
+  c.entries.push({id:uid(),type:b>0?"got":"gave",amount:Math.abs(b),note:"Hisaab clear ✅",date:Date.now()});
+  save(); renderDetail(); renderList(); toast("Hisaab clear ho gaya ✅");
+};
+function hisaabText(c){
+  const b=balance(c);
+  const lines=[`📒 ${c.name} ka hisaab`];
+  [...c.entries].sort((a,b2)=>a.date-b2.date).forEach(e=>{
+    lines.push(`${new Date(e.date).toLocaleDateString("en-IN")} — ${e.type==="got"?"Payment mila":"Udhaar diya"} ${inr(e.amount)}${e.note?" ("+e.note+")":""}`);
+  });
+  lines.push(b>0?`Baaki lena hai: ${inr(b)}`:b<0?`Baaki dena hai: ${inr(b)}`:"Hisaab clear hai ✅");
+  return lines.join("\n");
+}
+async function copyText(text,msg){
+  try{await navigator.clipboard.writeText(text);toast(msg);}
+  catch(e){
+    const ta=document.createElement("textarea");ta.value=text;document.body.appendChild(ta);ta.select();
+    try{document.execCommand("copy");toast(msg);}catch(_){toast("Copy nahi hua");}
+    ta.remove();
+  }
+}
+$("copyOne").onclick=()=>{const c=current();if(c)copyText(hisaabText(c),"Hisaab copy ho gaya 📋");};
+$("copyAll").onclick=()=>{
+  if(!db.customers.length){toast("Abhi koi graahak nahi hai");return;}
+  copyText(db.customers.map(hisaabText).join("\n\n"),"Poora hisaab copy ho gaya 📋");
+};
+$("whatsappBtn").onclick=()=>{
+  const c=current(); if(!c)return;
+  const b=balance(c);
+  const msg=b>0?`Namaste ${c.name} ji 🙏\nAapka baaki hisaab ${inr(b)} hai.\nKripya payment kar dijiye. Dhanyavaad!`
+    :`Namaste ${c.name} ji 🙏\n${hisaabText(c)}`;
+  const num=(c.mobile||"").replace(/\D/g,"");
+  const url=num?`https://wa.me/91${num.slice(-10)}?text=${encodeURIComponent(msg)}`
+               :`https://wa.me/?text=${encodeURIComponent(msg)}`;
+  window.open(url,"_blank");
+};
+function downloadCSV(rows,filename){
+  const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+  const blob=new Blob(["\ufeff"+csv],{type:"text/csv;charset=utf-8"});
+  const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=filename;
+  document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+  toast("CSV download ho gaya ⬇️");
+}
+function csvRows(customers){
+  const rows=[["Graahak","Mobile","Tareekh","Type","Rakam","Note","Baaki Hisaab"]];
+  customers.forEach(c=>{
+    if(!c.entries.length)rows.push([c.name,c.mobile,"","","","",balance(c)]);
+    [...c.entries].sort((a,b)=>a.date-b.date).forEach(e=>rows.push([
+      c.name,c.mobile,new Date(e.date).toLocaleString("en-IN"),
+      e.type==="got"?"Payment mila":"Udhaar diya",e.amount,e.note||"",balance(c)]));
+  });
+  return rows;
+}
+$("csvAll").onclick=()=>{
+  if(!db.customers.length){toast("Abhi koi graahak nahi hai");return;}
+  downloadCSV(csvRows(db.customers),"digital-khata.csv");
+};
+$("csvOne").onclick=()=>{const c=current();if(c)downloadCSV(csvRows([c]),"khata-"+c.name.replace(/\s+/g,"-")+".csv");};
+
+/* ---------- Voice to Text ---------- */
+const NUM_WORDS={
+  "ek":1,"do":2,"teen":3,"chaar":4,"char":4,"paanch":5,"panch":5,"chhe":6,"chhah":6,"saat":7,"aath":8,"nau":9,"das":10,
+  "gyarah":11,"barah":12,"terah":13,"chaudah":14,"pandrah":15,"solah":16,"satrah":17,"atharah":18,"unnees":19,"bees":20,
+  "ikkees":21,"baees":22,"teis":23,"chaubees":24,"pachchees":25,"chhabbees":26,"sattaees":27,"atthaeis":28,"untees":29,"tees":30,
+  "iktees":31,"battees":32,"taintees":33,"chauntees":34,"paintees":35,"chhattees":36,"saintees":37,"adtees":38,"untaalees":39,"chaalees":40,
+  "iktaalees":41,"bayaalees":42,"taintaalees":43,"chavaalees":44,"paintalees":45,"chhiyaalees":46,"saintaalees":47,"adtaalees":48,"unchaas":49,"pachaas":50,
+  "ikyaavan":51,"baavan":52,"tirpan":53,"chauvan":54,"pachpan":55,"chhappan":56,"sattaavan":57,"atthaavan":58,"unsath":59,"saath":60,
+  "iksath":61,"baasath":62,"tirsath":63,"chausath":64,"painsath":65,"chhiyaasath":66,"sadsath":67,"adsath":68,"unhattar":69,"sattar":70,
+  "ikhattar":71,"bahattar":72,"tihattar":73,"chauhattar":74,"pachhattar":75,"chhihattar":76,"sathattar":77,"athhattar":78,"unaasi":79,"assi":80,
+  "ikyaasi":81,"bayaasi":82,"tiraasi":83,"chauraasi":84,"pachaasi":85,"chhiyaasi":86,"sattaasi":87,"atthaasi":88,"navaasi":89,"nabbe":90,
+  "ikyaanve":91,"baanve":92,"tiraanve":93,"chauraanve":94,"pachaanve":95,"chhiyaanve":96,"sattaanve":97,"atthaanve":98,"ninyaanve":99,
+  "one":1,"two":2,"three":3,"four":4,"five":5,"six":6,"seven":7,"eight":8,"nine":9,"ten":10,"eleven":11,"twelve":12,
+  "thirteen":13,"fourteen":14,"fifteen":15,"sixteen":16,"seventeen":17,"eighteen":18,"nineteen":19,"twenty":20,
+  "thirty":30,"forty":40,"fifty":50,"sixty":60,"seventy":70,"eighty":80,"ninety":90,
+  "एक":1,"दो":2,"तीन":3,"चार":4,"पाँच":5,"पांच":5,"छह":6,"छः":6,"सात":7,"आठ":8,"नौ":9,"दस":10,
+  "ग्यारह":11,"बारह":12,"तेरह":13,"चौदह":14,"पंद्रह":15,"सोलह":16,"सत्रह":17,"अठारह":18,"उन्नीस":19,"बीस":20,
+  "पच्चीस":25,"तीस":30,"चालीस":40,"पचास":50,"साठ":60,"सत्तर":70,"अस्सी":80,"नब्बे":90,
+  "पचपन":55,"पैंसठ":65,"पचहत्तर":75,"पचासी":85,"पचानवे":95,"पैंतीस":35,"पैंतालीस":45,
+  "pachas":50,"pachis":25,"pachees":25,"tees":30,"chaalis":40,"sath":60,"sattar":70,"assi":80,"nabbe":90,
+  "gyara":11,"bara":12,"tera":13,"chauda":14,"pandra":15,"sola":16,"satra":17,"athara":18,"bees":20,
+  "pachattar":75,"pachasi":85,"pachanve":95,"paintis":35,"paintalis":45,"painsath":65
+};
+const SCALES={"sau":100,"hundred":100,"सौ":100,"hazaar":1000,"hazar":1000,"thousand":1000,"हज़ार":1000,"हजार":1000,
+  "lakh":100000,"lac":100000,"लाख":100000,"crore":10000000,"करोड़":10000000};
+function normalizeDigits(s){return s.replace(/[०-९]/g,d=>"०१२३४५६७८९".indexOf(d));}
+function parseAmount(text){
+  const t=normalizeDigits(text.toLowerCase());
+  const digitMatch=t.replace(/,/g,"").match(/\d+(?:\.\d+)?/);
+  const words=t.replace(/[^a-z\u0900-\u097F\s]/g," ").split(/\s+/).filter(Boolean);
+  let total=0,currentNum=0,found=false;
+  for(const w of words){
+    if(w in NUM_WORDS){currentNum+=NUM_WORDS[w];found=true;}
+    else if(w in SCALES){
+      const scale=SCALES[w];
+      if(scale===100){currentNum=(currentNum||1)*100;}
+      else{total+=(currentNum||1)*scale;currentNum=0;}
+      found=true;
+    }
+  }
+  const wordAmount=total+currentNum;
+  if(found&&wordAmount>0)return wordAmount;
+  if(digitMatch)return parseFloat(digitMatch[0]);
+  return 0;
+}
+function parseEntrySpeech(text){
+  const t=text.toLowerCase();
+  let type=null;
+  if(/(payment|पेमेंट|mila|मिला|mil gaya|jama|जमा|received|got|de diya usne|diya usne)/.test(t))type="got";
+  if(/(udhaar|udhar|उधार|diya|दिया|gave|le gaya|ले गया)/.test(t)&&type!=="got")type="gave";
+  if(/(payment mila|पेमेंट मिला)/.test(t))type="got";
+  const amount=parseAmount(text);
+  let note=text
+    .replace(/[०-९\d,]+/g," ")
+    .replace(/\b(rupaye|rupay|rupees|rs|udhaar|udhar|diya|payment|mila|mil|gaya|jama|gave|got|received|ka|ki|ke|aur|and)\b/gi," ")
+    .replace(/(रुपये|रुपए|उधार|दिया|पेमेंट|मिला|जमा|का|की|के|और)/g," ")
+    .replace(new RegExp("\\b("+Object.keys(NUM_WORDS).filter(w=>/^[a-z]+$/.test(w)).join("|")+"|"+Object.keys(SCALES).filter(w=>/^[a-z]+$/.test(w)).join("|")+")\\b","gi")," ")
+    .replace(/\s+/g," ").replace(/^[\s,.-]+|[\s,.-]+$/g,"").trim();
+  if(note)note=note.charAt(0).toUpperCase()+note.slice(1);
+  return {amount,type,note};
+}
+
+let voiceLang="hi-IN", voiceTarget="entry", recognition=null, listening=false, watchdog=null;
+function setLang(lang){
+  voiceLang=lang;
+  $("langHi").classList.toggle("active",lang==="hi-IN");
+  $("langEn").classList.toggle("active",lang==="en-IN");
+}
+$("langHi").onclick=()=>setLang("hi-IN");
+$("langEn").onclick=()=>setLang("en-IN");
+
+const VOICE_TITLES={entry:"Bol kar entry karo",search:"Bol kar khojo",newName:"Naam bolo",
+  newMobile:"Mobile number bolo",entryAmount:"Rakam bolo",entryNote:"Note bolo"};
+function openVoice(target){
+  voiceTarget=target;
+  $("voiceTitle").textContent=VOICE_TITLES[target]||"Bol kar likho";
+  $("voiceText").value="";
+  $("voiceHint").textContent=target==="entry"
+    ?"Aise bolo: “500 rupaye udhaar diya, cheeni aur tel” ya “200 payment mila”"
+    :"Bolo, likha hua neeche aa jayega. Galat ho to theek karke “Theek hai, bharo” dabao.";
+  $("voiceSheet").classList.remove("hidden");
+  startListening();
+}
+function closeVoice(){
+  stopListening();
+  $("voiceSheet").classList.add("hidden");
+}
+function setStatus(msg){$("voiceStatus").textContent=msg;}
+function startListening(){
+  const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+  $("bigMic").classList.add("listening");
+  if(!SR){
+    $("bigMic").classList.remove("listening");
+    setStatus("Is browser/app ke andar seedha voice nahi chalta. Neeche “Keyboard ke mic se bolo” dabao — box me tap karke keyboard ke mic se bolo, wo har jagah chalta hai. Ya page Chrome browser me kholo.");
+    return;
+  }
+  try{
+    if(recognition){try{recognition.abort();}catch(e){}}
+    recognition=new SR();
+    recognition.lang=voiceLang;
+    recognition.interimResults=true;
+    recognition.continuous=false;
+    recognition.maxAlternatives=1;
+    let gotResult=false;
+    setStatus("Mic chalu ho raha hai… permission mange to Allow dabao");
+    recognition.onstart=()=>{listening=true;setStatus("🎙️ Sun raha hu… ab bolo");};
+    recognition.onresult=ev=>{
+      let text="";
+      for(const r of ev.results)text+=r[0].transcript;
+      if(text.trim()){gotResult=true;$("voiceText").value=text.trim();
+        setStatus("Sun liya ✅ Neeche check karke “Theek hai, bharo” dabao.");}
+    };
+    recognition.onerror=ev=>{
+      listening=false;$("bigMic").classList.remove("listening");
+      const err=ev.error||"";
+      if(err==="not-allowed"||err==="service-not-allowed")
+        setStatus("Mic ki permission nahi mili. Chrome me upar lock 🔒 icon dabao → Permissions → Microphone → Allow karo, phir bada mic dabao. Ya neeche keyboard ke mic se bolo.");
+      else if(err==="no-speech")
+        setStatus("Kuch sunaai nahi diya. Bada mic dabakar phir se bolo, phone munh ke paas rakho.");
+      else if(err==="network")
+        setStatus("Internet nahi chal raha, voice ke liye net chahiye. Net chalu karke bada mic dabao, ya keyboard ke mic se bolo.");
+      else if(err==="audio-capture")
+        setStatus("Mic nahi mila. Koi aur app mic use kar raha ho to use band karo, phir bada mic dabao.");
+      else if(err!=="aborted")
+        setStatus("Voice chalu nahi hua ("+err+"). Bada mic dabakar dobara try karo, ya keyboard ke mic se bolo.");
+    };
+    recognition.onend=()=>{
+      listening=false;$("bigMic").classList.remove("listening");
+      clearTimeout(watchdog);
+      if(!gotResult&&!$("voiceText").value.trim()&&$("voiceStatus").textContent.includes("Sun raha"))
+        setStatus("Kuch sunaai nahi diya. Bada mic dabakar phir se bolo.");
+    };
+    recognition.start();
+    clearTimeout(watchdog);
+    watchdog=setTimeout(()=>{
+      if(listening&&!gotResult){try{recognition.stop();}catch(e){}}
+    },12000);
+  }catch(e){
+    $("bigMic").classList.remove("listening");
+    setStatus("Voice chalu nahi hua. Page Chrome browser me kholo aur mic permission Allow karo, ya keyboard ke mic se bolo.");
+  }
+}
+function stopListening(){
+  clearTimeout(watchdog);
+  if(recognition&&listening){try{recognition.stop();}catch(e){}}
+  listening=false;$("bigMic").classList.remove("listening");
+}
+$("bigMic").onclick=()=>{ if(listening){stopListening();setStatus("Band kar diya. Bolne ke liye bada mic dabao.");} else startListening(); };
+$("voiceClose").onclick=closeVoice;
+$("voiceSheet").addEventListener("click",e=>{if(e.target===$("voiceSheet"))closeVoice();});
+$("keyboardMic").onclick=()=>{
+  stopListening();
+  setStatus("Neeche wale box me tap karo, phir keyboard par mic 🎙️ wala button dabakar bolo. Likh jaye to “Theek hai, bharo” dabao.");
+  $("voiceText").focus();
+};
+$("voiceEntryBtn").onclick=()=>openVoice("entry");
+document.querySelectorAll("[data-voice]").forEach(el=>el.onclick=()=>openVoice(el.dataset.voice));
+$("voiceApply").onclick=()=>{
+  const text=$("voiceText").value.trim();
+  if(!text){toast("Pehle bolo ya box me likho");return;}
+  if(voiceTarget==="entry"){
+    const p=parseEntrySpeech(text);
+    if(p.type)setType(p.type);
+    if(p.amount>0)$("entryAmount").value=p.amount;
+    if(p.note)$("entryNote").value=p.note;
+    closeVoice();
+    toast(p.amount>0?("Bhar gaya: "+inr(p.amount)+" — check karke Save dabao"):"Rakam samajh nahi aayi, rakam haath se likh do");
+    if(!(p.amount>0))$("entryAmount").focus();
+  }else if(voiceTarget==="newMobile"){
+    const digits=normalizeDigits(text).replace(/\D/g,"");
+    const spoken=digits||String(parseAmount(text)||"");
+    $(voiceTarget).value=spoken.slice(-10);
+    closeVoice(); toast("Mobile bhar gaya — check kar lo");
+  }else if(voiceTarget==="entryAmount"){
+    const amt=parseAmount(text);
+    if(amt>0)$("entryAmount").value=amt;
+    closeVoice(); toast(amt>0?("Rakam bhar gayi: "+inr(amt)):"Rakam samajh nahi aayi, haath se likh do");
+  }else{
+    $(voiceTarget).value=text;
+    closeVoice();
+    if(voiceTarget==="search")renderList();
+    toast("Bhar gaya ✅");
+  }
+};
+
+renderList(); show("listView");
+</script>
+</body>
+</html>
