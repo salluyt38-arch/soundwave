@@ -1,0 +1,29 @@
+<!DOCTYPE html><html lang="hi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Poster Maker — SoundWave</title>
+<style>body{margin:0;font-family:system-ui;background:#0b0b14;color:#fff;padding:14px}h1{font-size:22px;margin:4px 0}a{color:#1ed760}input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #333;background:#141424;color:#fff;box-sizing:border-box;margin:5px 0}button{background:#1ed760;color:#000;border:0;padding:12px 16px;border-radius:10px;font-weight:800;margin:6px 4px 0 0}button.alt{background:#2a2a44;color:#fff}canvas{width:100%;border-radius:14px;margin-top:12px;background:#222}.row{display:flex;gap:8px}.row>*{flex:1}label{font-size:13px;color:#bbb}.chip{background:#23233a;color:#fff;padding:8px 12px;border-radius:20px}</style></head>
+<body><a href="index.html">← SoundWave Home</a><h1>🖼️ Poster Maker</h1>
+<div><button class="chip" onclick="preset('MUSIC APP','Har gaana, har pal','SoundWave')">Music App</button><button class="chip" onclick="preset('HAPPY BIRTHDAY','Janamdin mubarak ho!','')">Birthday</button><button class="chip" onclick="preset('SALE 50% OFF','Aaj hi kharido','My Shop')">Sale</button><button class="chip" onclick="preset('NEW VIDEO','Abhi dekho!','My Channel')">New Video</button></div>
+<label>Title</label><input id="title" value="SOUNDWAVE">
+<label>Dusri line</label><input id="sub" value="Music aur Movies HD">
+<label>Brand / Naam</label><input id="brand" value="Owner: Sallu">
+<div class="row"><div><label>Size</label><select id="size"><option value="1280x720">YouTube Thumbnail</option><option value="1080x1080">Instagram Post</option><option value="1080x1920">Story / Status</option><option value="1640x924">Facebook Cover</option></select></div>
+<div><label>Theme</label><select id="theme"><option value="#0f2027,#2c5364">Neela</option><option value="#3a1c71,#d76d77">Gulabi</option><option value="#134e5e,#71b280">Hara</option><option value="#000000,#434343">Kala</option><option value="#f7971e,#ffd200">Peela</option><option value="#8e2de2,#4a00e0">Baingani</option></select></div></div>
+<label>Apni photo background me (optional)</label><input id="photo" type="file" accept="image/*">
+<canvas id="c" width="1280" height="720"></canvas>
+<button onclick="draw()">Poster Banao</button><button onclick="randomize()" class="alt">🎲 Random Design</button>
+<button id="dl">⬇️ PNG Download</button>
+<p style="color:#aaa;font-size:13px">Download na ho to poster par long-press karke save kar lo.</p>
+<script>
+let img=null;const c=document.getElementById('c'),x=c.getContext('2d');
+document.getElementById('photo').onchange=e=>{let f=e.target.files[0];if(!f)return;img=new Image();img.onload=draw;img.src=URL.createObjectURL(f)};
+function preset(t,s,b){title.value=t;sub.value=s;brand.value=b;draw()}
+function randomize(){theme.selectedIndex=Math.floor(Math.random()*theme.options.length);draw()}
+function wrap(text,max){let words=text.split(' '),lines=[],line='';for(let w of words){if(x.measureText(line+' '+w).width>max&&line){lines.push(line);line=w}else line=line?line+' '+w:w}lines.push(line);return lines}
+function draw(){let[w,h]=size.value.split('x').map(Number);c.width=w;c.height=h;let[a,b]=theme.value.split(',');let g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(0,0,w,h);
+if(img){let s=Math.max(w/img.width,h/img.height);x.globalAlpha=.55;x.drawImage(img,(w-img.width*s)/2,(h-img.height*s)/2,img.width*s,img.height*s);x.globalAlpha=1;x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,0,w,h)}
+x.textAlign='center';x.fillStyle='#fff';let fs=Math.min(w/7,150);x.font='900 '+fs+'px Arial';let lines=wrap(title.value.toUpperCase(),w*.88);lines.forEach((l,i)=>x.fillText(l,w/2,h/2-(lines.length-1)*fs*.6+i*fs*1.15));
+x.font='600 '+Math.min(w/22,48)+'px Arial';x.fillStyle='#ffe082';x.fillText(sub.value,w/2,h/2+lines.length*fs*.75);
+x.font='700 '+Math.min(w/30,36)+'px Arial';x.fillStyle='#fff';x.fillText(brand.value,w/2,h-40)}
+document.getElementById('dl').onclick=()=>{draw();c.toBlob(bl=>{let a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='soundwave-poster.png';a.click()},'image/png')};
+['title','sub','brand','size','theme'].forEach(id=>document.getElementById(id).oninput=draw);draw();
+</script></body></html>
