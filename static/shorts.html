@@ -129,7 +129,7 @@
     var isLiked = !!liked[t.id];
     var hint = t.source === 'backend'
       ? '👆 Tap = play/pause • ⬆️ Swipe = agla gaana • Poora gaana (JioSaavn)'
-      : '👆 Tap = play/pause • ⬆️ Swipe = agla gaana • 30s preview';
+      : '👆 Tap = play/pause • ⬆️ Swipe = agla gaana • Poora gaana';
     return '<section class="short" data-i="' + i + '">' +
       '<div class="bg" style="background-image:url(' + esc(t.thumb) + ')"></div>' +
       '<img class="art" src="' + esc(t.thumb) + '" alt="' + esc(t.title) + '" loading="lazy">' +
@@ -177,7 +177,6 @@
   // saavn_ prefixed id bhi as-is bhejta hai (server usey handle karta hai).
   function resolveStream(t) {
     if (t.streamUrl) return Promise.resolve(t.streamUrl);
-    if (t.previewUrl) return Promise.resolve(t.previewUrl);
     var url = API_BASE + '/api/stream?id=' + encodeURIComponent(t.id) +
       '&title=' + encodeURIComponent(t.title || '') +
       '&channel=' + encodeURIComponent(t.artist || '');
@@ -237,7 +236,7 @@
     audio.pause();
     setPlayingUI();
     if (t.source === 'backend' && !t.streamUrl) toast('🎵 JioSaavn se load ho raha hai…');
-    resolveStream(t).catch(function () { return itunesPreviewFor(t); }).then(function (src) {
+    resolveStream(t).catch(function () { return t.previewUrl || itunesPreviewFor(t); }).then(function (src) {
       if (token !== playToken) return; // user aage badh gaya
       audio.src = src;
       return audio.play();

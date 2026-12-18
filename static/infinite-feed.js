@@ -1,6 +1,8 @@
 /*
  * SoundWave Infinite Scroll Feed
- * API: iTunes Search API (free, no key) — 30-sec preview streams + artwork
+ * Gaane iTunes Search API se list hote hain, lekin play SoundWave backend
+ * (/api/search + /api/stream, JioSaavn) se POORA gaana hota hai.
+ * Full stream na mile tabhi 30-sec preview fallback chalta hai.
  * Scroll karne par IntersectionObserver auto next page load karta hai.
  */
 (function () {
@@ -14,6 +16,9 @@
   var seen = {};
   var audio = new Audio();
   var playingCardEl = null;
+  var fullStreamCache = {};
+  var API_BASE = (/(^|\.)onrender\.com$/.test(location.hostname) || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+    ? '' : 'https://soundwave-5y5z.onrender.com';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -51,25 +56,66 @@
     }
   }
 
+  // Card ke gaane ka POORA stream backend se lao (JioSaavn).
+  // Pehle backend search se wahi gaana dhoondo, phir /api/stream se full URL.
+  function resolveFullStream(title, artist) {
+    var key = (title + '|' + artist).toLowerCase();
+    if (fullStreamCache[key]) return Promise.resolve(fullStreamCache[key]);
+    var q = encodeURIComponent(title + ' ' + artist);
+    return fetch(API_BASE + '/api/search?q=' + q + '&limit=5')
+      .then(function (r) { if (!r.ok) throw new Error('search ' + r.status); return r.json(); })
+      .then(function (data) {
+        var hit = (data.results || [])[0];
+        if (!hit) throw new Error('no result');
+        var url = API_BASE + '/api/stream?id=' + encodeURIComponent(hit.id) +
+          '&title=' + encodeURIComponent(hit.title || title) +
+          '&channel=' + encodeURIComponent(hit.channel || artist);
+        return fetch(url);
+      })
+      .then(function (r) { if (!r.ok) throw new Error('stream ' + r.status); return r.json(); })
+      .then(function (data) {
+        if (!data || !data.streamUrl) throw new Error('no streamUrl');
+        var src = data.streamUrl.indexOf('http') === 0 ? data.streamUrl : API_BASE + data.streamUrl;
+        fullStreamCache[key] = src;
+        return src;
+      });
+  }
+
   function togglePreview(cardEl, previewUrl) {
     var btn = cardEl.querySelector('.feed-play');
     if (playingCardEl === cardEl && !audio.paused) { stopPlaying(); return; }
+    if (playingCardEl === cardEl && audio.src) {
+      audio.play().then(function () { if (btn) btn.textContent = '⏸'; }).catch(function () {});
+      return;
+    }
     stopPlaying();
-    audio.src = previewUrl;
-    audio.play().then(function () {
-      playingCardEl = cardEl;
-      if (btn) btn.textContent = '⏸';
-    }).catch(function () {
-      if (btn) btn.textContent = '▶';
-    });
+    playingCardEl = cardEl;
+    if (btn) btn.textContent = '⏳';
+    setStatus('🎵 Poora gaana load ho raha hai…');
+    resolveFullStream(cardEl.getAttribute('data-title') || '', cardEl.getAttribute('data-artist') || '')
+      .catch(function () { return previewUrl; }) // full na mile to preview fallback
+      .then(function (src) {
+        if (playingCardEl !== cardEl) return;
+        audio.src = src;
+        return audio.play();
+      })
+      .then(function () {
+        if (playingCardEl === cardEl && btn) btn.textContent = '⏸';
+        setStatus('♪ Poora gaana chal raha hai • scroll karo, aur ayenge…');
+      })
+      .catch(function () {
+        if (btn) btn.textContent = '▶';
+        if (playingCardEl === cardEl) playingCardEl = null;
+        setStatus('⚠️ Ye gaana play nahi hua — dusra card try karo.');
+      });
   }
 
   function cardHTML(t) {
     var art = (t.artworkUrl100 || '').replace('100x100bb.jpg', '600x600bb.jpg');
-    return '<div class="feed-card" data-preview="' + esc(t.previewUrl) + '">' +
+    return '<div class="feed-card" data-preview="' + esc(t.previewUrl) + '" data-title="' + esc(t.trackName) + '" data-artist="' + esc(t.artistName) + '">' +
       '<div class="feed-art"><img loading="lazy" src="' + esc(art) + '" alt="' + esc(t.trackName) + '">' +
-      '<span class="feed-badge">30s PREVIEW</span>' +
-      '<button class="feed-play" title="Play preview">▶</button></div>' +
+      '<span class="feed-badge">FULL SONG</span>' +
+      '<button class="feed-play" title="Poora gaana chalao">▶</button></div>' +
       '<div class="feed-title" title="' + esc(t.trackName) + '">' + esc(t.trackName) + '</div>' +
       '<div class="feed-artist" title="' + esc(t.artistName) + '">' + esc(t.artistName) + '</div></div>';
   }
@@ -94,7 +140,7 @@
     // Cache me gaane baki hain to andar se next page dikhao (no extra API call)
     if (cache && cursor < cache.length) {
       appendSlice();
-      setStatus('♪ ' + Object.keys(seen).length + ' previews loaded • scroll karo, aur ayenge…');
+      setStatus('♪ ' + Object.keys(seen).length + ' gaane loaded • card dabao, poora gaana chalega…');
       return;
     }
     // Cache khatam: next category ka 200-song batch API se lao
@@ -109,13 +155,13 @@
       loading = false;
       if (!cache.length) {
         termIndex++;
-        setStatus('⚠️ Is category me preview nahi mile — next category try kar raha hoon…');
+        setStatus('⚠️ Is category me gaane nahi mile — next category try kar raha hoon…');
         loadMore();
         return;
       }
       termIndex++; // cache khatam hone par next category auto-load hogi
       appendSlice();
-      setStatus('♪ ' + Object.keys(seen).length + ' previews loaded • scroll karo, aur ayenge…');
+      setStatus('♪ ' + Object.keys(seen).length + ' gaane loaded • card dabao, poora gaana chalega…');
     }).catch(function () {
       loading = false;
       setStatus('⚠️ API load fail hua — dobara scroll karo ya chip dabao.');
