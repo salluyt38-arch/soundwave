@@ -70,6 +70,36 @@ DEFAULT_AI_PROVIDER = os.environ.get("DEFAULT_AI_PROVIDER", "").strip().lower()
 
 SERVER_START_TIME = time.time()
 
+# --- Security hardening (2026-12-18) ---
+import hmac as _hmac
+ALLOWED_ORIGINS = {
+    "https://soundwaveapp.pages.dev",
+    "https://soundwave-5y5z.onrender.com",
+    "https://soundwave-9fg.pages.dev",
+}
+ADMIN_TOKEN = os.environ.get("ADMIN_TOKEN", "")
+_VIDEO_ID_RE = re.compile(r"^[A-Za-z0-9_-]{6,20}$")
+_rate_buckets = {}
+_rate_lock = threading.Lock()
+
+def _rate_limited(ip, bucket, limit, window=60):
+    now = time.time()
+    key = (ip, bucket)
+    with _rate_lock:
+        hits = [t for t in _rate_buckets.get(key, []) if now - t < window]
+        if len(hits) >= limit:
+            _rate_buckets[key] = hits
+            return True
+        hits.append(now)
+        _rate_buckets[key] = hits
+        if len(_rate_buckets) > 5000:
+            _rate_buckets.clear()
+    return False
+
+def _valid_video_id(vid):
+    return bool(vid) and bool(_VIDEO_ID_RE.match(vid))
+
+
 APPSTORE_CATALOG = {
     "status": "success",
     "updated_at": "2026-11-17",
@@ -1597,8 +1627,27 @@ class MusicHandler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=STATIC_DIR, **kwargs)
 
+    def _cors_origin(self):
+        origin = self.headers.get("Origin", "")
+        return origin if origin in ALLOWED_ORIGINS else "https://soundwaveapp.pages.dev"
+
+    def _is_admin(self):
+        if not ADMIN_TOKEN:
+            return False
+        sent = self.headers.get("X-Admin-Token", "")
+        return _hmac.compare_digest(sent, ADMIN_TOKEN)
+
+    def list_directory(self, path):
+        self.send_error(404, "Not found")
+        return None
+
     def end_headers(self):
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", self._cors_origin())
+        self.send_header("Vary", "Origin")
+        self.send_header("X-Content-Type-Options", "nosniff")
+        self.send_header("X-Frame-Options", "SAMEORIGIN")
+        self.send_header("Referrer-Policy", "strict-origin-when-cross-origin")
+        self.send_header("Strict-Transport-Security", "max-age=31536000; includeSubDomains")
         if self.path.endswith(".html") or self.path.endswith(".js") or self.path == "/" or "?" in self.path:
             self.send_header("Cache-Control", "no-cache, no-store, must-revalidate")
             self.send_header("Pragma", "no-cache")
@@ -1607,17 +1656,17 @@ class MusicHandler(SimpleHTTPRequestHandler):
 
     def do_OPTIONS(self):
         self.send_response(204)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", self._cors_origin())
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD")
-        self.send_header("Access-Control-Allow-Headers", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Range, X-Admin-Token")
         self.send_header("Access-Control-Max-Age", "86400")
         self.end_headers()
 
     def do_HEAD(self):
         self.send_response(200)
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", self._cors_origin())
         self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD")
-        self.send_header("Access-Control-Allow-Headers", "*")
+        self.send_header("Access-Control-Allow-Headers", "Content-Type, Range, X-Admin-Token")
         self.end_headers()
 
     def serve_file_with_ranges(self, filepath, content_type="video/mp4"):
@@ -1641,7 +1690,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                 self.send_header("Content-Length", str(length))
                 self.send_header("Accept-Ranges", "bytes")
                 self.send_header("Cache-Control", "public, max-age=86400")
-                self.send_header("Access-Control-Allow-Origin", "*")
+                self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                 self.end_headers()
 
                 with open(filepath, "rb") as f:
@@ -1665,7 +1714,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
         self.send_header("Content-Length", str(file_size))
         self.send_header("Accept-Ranges", "bytes")
         self.send_header("Cache-Control", "public, max-age=86400")
-        self.send_header("Access-Control-Allow-Origin", "*")
+        self.send_header("Access-Control-Allow-Origin", self._cors_origin())
         self.end_headers()
 
         try:
@@ -1683,6 +1732,16 @@ class MusicHandler(SimpleHTTPRequestHandler):
             parsed_url = urllib.parse.urlparse(self.path)
             path = parsed_url.path
             query = urllib.parse.parse_qs(parsed_url.query)
+
+            if path.startswith("/api/"):
+                _ip = self.headers.get("CF-Connecting-IP") or self.client_address[0]
+                _heavy = path in ("/api/search", "/api/stream", "/api/download", "/api/audio_proxy", "/api/video_stream", "/api/test_extract")
+                if _rate_limited(_ip, "heavy" if _heavy else "api", 40 if _heavy else 180):
+                    self.send_json({"error": "Too many requests, thoda ruk kar try karo"}, status=429)
+                    return
+                if path in ("/api/debug", "/api/test_extract") and not self._is_admin():
+                    self.send_json({"error": "Not found"}, status=404)
+                    return
 
             if path in ("/api/ping", "/api/health"):
                 self.send_json({
@@ -1721,7 +1780,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="SoundWave.apk"')
                     self.send_header("Content-Length", str(file_size))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(apk_path, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1739,7 +1798,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="SoundWave-App.zip"')
                     self.send_header("Content-Length", str(file_size))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(zip_path, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1763,7 +1822,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="Weather-Experience-2026.html"')
                     self.send_header("Content-Length", str(os.path.getsize(w_html)))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(w_html, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1777,7 +1836,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="Weather-Experience-2026.zip"')
                     self.send_header("Content-Length", str(os.path.getsize(w_zip)))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(w_zip, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1798,7 +1857,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="Islamic-Hadith-Library.html"')
                     self.send_header("Content-Length", str(os.path.getsize(i_html)))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(i_html, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1812,7 +1871,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="Islamic-Hadith-Library.zip"')
                     self.send_header("Content-Length", str(os.path.getsize(i_zip)))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(i_zip, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1833,7 +1892,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="Sanatan-Seva-Vedic-Portal.html"')
                     self.send_header("Content-Length", str(os.path.getsize(s_html)))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(s_html, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1847,7 +1906,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="Sanatan-Seva-Vedic-Portal.zip"')
                     self.send_header("Content-Length", str(os.path.getsize(s_zip)))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(s_zip, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1868,7 +1927,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="Forex-Currency-Radar.html"')
                     self.send_header("Content-Length", str(os.path.getsize(c_html)))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(c_html, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1882,7 +1941,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="Forex-Currency-Radar.zip"')
                     self.send_header("Content-Length", str(os.path.getsize(c_zip)))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(c_zip, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1903,7 +1962,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="Bawarchi-Recipe-Finder.html"')
                     self.send_header("Content-Length", str(os.path.getsize(r_html)))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(r_html, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1917,7 +1976,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="Bawarchi-Recipe-Finder.zip"')
                     self.send_header("Content-Length", str(os.path.getsize(r_zip)))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(r_zip, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1938,7 +1997,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="Universal-Shabadkosh.html"')
                     self.send_header("Content-Length", str(os.path.getsize(d_html)))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(d_html, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1952,7 +2011,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="Universal-Shabadkosh.zip"')
                     self.send_header("Content-Length", str(os.path.getsize(d_zip)))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(d_zip, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1973,7 +2032,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="India-Post-Pincode-Radar.html"')
                     self.send_header("Content-Length", str(os.path.getsize(p_html)))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(p_html, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -1987,7 +2046,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     self.send_header("Content-Disposition", 'attachment; filename="India-Post-Pincode-Radar.zip"')
                     self.send_header("Content-Length", str(os.path.getsize(p_zip)))
                     self.send_header("Cache-Control", "no-cache")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.end_headers()
                     with open(p_zip, "rb") as f:
                         shutil.copyfileobj(f, self.wfile)
@@ -2161,7 +2220,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                 return
 
             elif path == "/api/search":
-                q = query.get("q", [""])[0].strip()
+                q = query.get("q", [""])[0].strip()[:200]
                 if not q:
                     self.send_json({"results": [], "page": 1, "total": 0, "hasMore": False})
                     return
@@ -2267,6 +2326,9 @@ class MusicHandler(SimpleHTTPRequestHandler):
 
             elif path == "/api/audio_proxy":
                 video_id = query.get("id", [""])[0].strip()
+                if not _valid_video_id(video_id):
+                    self.send_json({"error": "Invalid video ID"}, status=400)
+                    return
                 if not video_id:
                     self.send_json({"error": "Missing video ID"}, status=400)
                     return
@@ -2310,7 +2372,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                         for h, v in remote_res.headers.items():
                             if h.lower() in ["content-type", "content-length", "content-range", "accept-ranges"]:
                                 self.send_header(h, v)
-                        self.send_header("Access-Control-Allow-Origin", "*")
+                        self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                         self.end_headers()
 
                         while True:
@@ -2541,7 +2603,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                 if audio_bytes:
                     self.send_response(200)
                     self.send_header("Content-Type", "audio/mpeg")
-                    self.send_header("Access-Control-Allow-Origin", "*")
+                    self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                     self.send_header("Cache-Control", "public, max-age=86400")
                     self.send_header("Content-Length", str(len(audio_bytes)))
                     self.end_headers()
@@ -2575,6 +2637,9 @@ class MusicHandler(SimpleHTTPRequestHandler):
 
             elif path == "/api/download":
                 video_id = query.get("id", [""])[0].strip()
+                if not _valid_video_id(video_id):
+                    self.send_json({"error": "Invalid video ID"}, status=400)
+                    return
                 if not video_id:
                     self.send_json({"error": "Missing video ID"}, status=400)
                     return
@@ -2614,7 +2679,7 @@ class MusicHandler(SimpleHTTPRequestHandler):
                             self.send_header("Content-Disposition", f"attachment; filename=\"{ascii_title}.m4a\"; filename*=UTF-8''{encoded_title}.m4a")
                             if content_length:
                                 self.send_header("Content-Length", content_length)
-                            self.send_header("Access-Control-Allow-Origin", "*")
+                            self.send_header("Access-Control-Allow-Origin", self._cors_origin())
                             self.end_headers()
 
                             while True:
@@ -2643,6 +2708,17 @@ class MusicHandler(SimpleHTTPRequestHandler):
             path = parsed_url.path
             content_len = int(self.headers.get("Content-Length", 0))
             content_type = self.headers.get("Content-Type", "")
+            _max_body = 25 * 1024 * 1024 if "multipart/form-data" in content_type else 2 * 1024 * 1024
+            if content_len > _max_body:
+                self.send_json({"error": "Request too large"}, status=413)
+                return
+            _ip = self.headers.get("CF-Connecting-IP") or self.client_address[0]
+            if path.startswith("/api/") and _rate_limited(_ip, "post", 60):
+                self.send_json({"error": "Too many requests, thoda ruk kar try karo"}, status=429)
+                return
+            if path in ("/api/ai/save_env", "/api/subscription/config") and not self._is_admin():
+                self.send_json({"error": "Not found"}, status=404)
+                return
 
             if "multipart/form-data" in content_type:
                 raw_bytes = self.rfile.read(content_len) if content_len > 0 else b""
@@ -2837,7 +2913,8 @@ class MusicHandler(SimpleHTTPRequestHandler):
             else:
                 self.send_json({"error": "Endpoint not found"}, status=404)
         except Exception as e:
-            self.send_json({"error": str(e)}, status=500)
+            print("POST error:", e)
+            self.send_json({"error": "Server error"}, status=500)
 
     @staticmethod
     def _robust_json_default(obj):
@@ -2855,9 +2932,9 @@ class MusicHandler(SimpleHTTPRequestHandler):
             body = json.dumps(data, default=self._robust_json_default).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
-            self.send_header("Access-Control-Allow-Origin", "*")
+            self.send_header("Access-Control-Allow-Origin", self._cors_origin())
             self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS, HEAD")
-            self.send_header("Access-Control-Allow-Headers", "*")
+            self.send_header("Access-Control-Allow-Headers", "Content-Type, Range, X-Admin-Token")
             self.send_header("Content-Length", str(len(body)))
             self.end_headers()
             self.wfile.write(body)
