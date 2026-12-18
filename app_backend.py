@@ -781,7 +781,7 @@ def handle_app_get(handler: Any, path: str, query: Dict[str, list]) -> bool:
             handler.send_response(200)
             handler.send_header("Content-Type", "audio/mpeg")
             handler.send_header("Content-Length", str(len(audio_data)))
-            handler.send_header("Access-Control-Allow-Origin", "*")
+            handler.send_header("Access-Control-Allow-Origin", handler._cors_origin() if hasattr(handler, "_cors_origin") else "https://soundwaveapp.pages.dev")
             handler.send_header("Cache-Control", "public, max-age=86400")
             handler.end_headers()
             handler.wfile.write(audio_data)
