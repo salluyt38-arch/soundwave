@@ -6,6 +6,7 @@ const isSameOriginBackend = (
     window.location.hostname === '' ||
     window.location.port === '5000' ||
     window.location.hostname.endsWith('onrender.com') ||
+    window.location.hostname.endsWith('pages.dev') ||
     window.location.hostname.endsWith('koyeb.app') ||
     window.location.hostname.endsWith('railway.app') ||
     window.location.hostname.endsWith('hf.space') ||

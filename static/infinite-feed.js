@@ -17,7 +17,7 @@
   var audio = new Audio();
   var playingCardEl = null;
   var fullStreamCache = {};
-  var API_BASE = (/(^|\.)onrender\.com$/.test(location.hostname) || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+  var API_BASE = (/(^|\.)(onrender\.com|pages\.dev)$/.test(location.hostname) || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
     ? '' : 'https://soundwave-5y5z.onrender.com';
 
   function esc(s) {
@@ -57,28 +57,46 @@
   }
 
   // Card ke gaane ka POORA stream backend se lao (JioSaavn).
-  // Pehle backend search se wahi gaana dhoondo, phir /api/stream se full URL.
+  // Teen koshish: (1) backend search ke pehle 3 result ka stream,
+  // (2) seedha title+artist se stream, (3) sirf title se stream.
+  // Teeno fail hon tabhi preview fallback chalega aur status me sach dikhega.
+  function fetchStream(params) {
+    return fetch(API_BASE + '/api/stream?' + params)
+      .then(function (r) { if (!r.ok) throw new Error('stream ' + r.status); return r.json(); })
+      .then(function (data) {
+        if (!data || !data.streamUrl) throw new Error('no streamUrl');
+        return data.streamUrl.indexOf('http') === 0 ? data.streamUrl : API_BASE + data.streamUrl;
+      });
+  }
+
   function resolveFullStream(title, artist) {
     var key = (title + '|' + artist).toLowerCase();
     if (fullStreamCache[key]) return Promise.resolve(fullStreamCache[key]);
     var q = encodeURIComponent(title + ' ' + artist);
-    return fetch(API_BASE + '/api/search?q=' + q + '&limit=5')
+    var viaSearch = fetch(API_BASE + '/api/search?q=' + q + '&limit=5')
       .then(function (r) { if (!r.ok) throw new Error('search ' + r.status); return r.json(); })
       .then(function (data) {
-        var hit = (data.results || [])[0];
-        if (!hit) throw new Error('no result');
-        var url = API_BASE + '/api/stream?id=' + encodeURIComponent(hit.id) +
-          '&title=' + encodeURIComponent(hit.title || title) +
-          '&channel=' + encodeURIComponent(hit.channel || artist);
-        return fetch(url);
-      })
-      .then(function (r) { if (!r.ok) throw new Error('stream ' + r.status); return r.json(); })
-      .then(function (data) {
-        if (!data || !data.streamUrl) throw new Error('no streamUrl');
-        var src = data.streamUrl.indexOf('http') === 0 ? data.streamUrl : API_BASE + data.streamUrl;
-        fullStreamCache[key] = src;
-        return src;
+        var hits = (data.results || []).slice(0, 3);
+        if (!hits.length) throw new Error('no result');
+        var chain = Promise.reject(new Error('start'));
+        hits.forEach(function (hit) {
+          chain = chain.catch(function () {
+            return fetchStream('id=' + encodeURIComponent(hit.id) +
+              '&title=' + encodeURIComponent(hit.title || title) +
+              '&channel=' + encodeURIComponent(hit.channel || artist));
+          });
+        });
+        return chain;
       });
+    return viaSearch
+      .catch(function () {
+        return fetchStream('id=&title=' + encodeURIComponent(title) +
+          '&channel=' + encodeURIComponent(artist));
+      })
+      .catch(function () {
+        return fetchStream('id=&title=' + encodeURIComponent(title) + '&channel=');
+      })
+      .then(function (src) { fullStreamCache[key] = src; return src; });
   }
 
   function togglePreview(cardEl, previewUrl) {
@@ -92,8 +110,13 @@
     playingCardEl = cardEl;
     if (btn) btn.textContent = '⏳';
     setStatus('🎵 Poora gaana load ho raha hai…');
+    var usedPreview = false;
     resolveFullStream(cardEl.getAttribute('data-title') || '', cardEl.getAttribute('data-artist') || '')
-      .catch(function () { return previewUrl; }) // full na mile to preview fallback
+      .catch(function (err) {
+        usedPreview = true;
+        if (window.console) console.warn('SoundWave feed full stream fail:', err && err.message);
+        return previewUrl;
+      })
       .then(function (src) {
         if (playingCardEl !== cardEl) return;
         audio.src = src;
@@ -101,7 +124,9 @@
       })
       .then(function () {
         if (playingCardEl === cardEl && btn) btn.textContent = '⏸';
-        setStatus('♪ Poora gaana chal raha hai • scroll karo, aur ayenge…');
+        setStatus(usedPreview
+          ? '⚠️ Poora gaana nahi mila — sirf 30s preview chal raha hai.'
+          : '♪ Poora gaana chal raha hai • scroll karo, aur ayenge…');
       })
       .catch(function () {
         if (btn) btn.textContent = '▶';
