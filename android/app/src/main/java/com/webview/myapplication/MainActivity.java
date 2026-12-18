@@ -677,6 +677,20 @@ public class MainActivity extends Activity {
                         android.R.drawable.ic_media_next, "Next",
                         mediaActionIntent("com.soundwave.ACTION_NEXT")).build())
                 .build();
+        // Foreground service chalao taaki app background me jane par bhi
+        // gaana khatam hote hi agla apne aap chale.
+        try {
+            Intent serviceIntent = new Intent(this, PlaybackService.class);
+            serviceIntent.putExtra("title", title);
+            serviceIntent.putExtra("artist", artist);
+            serviceIntent.putExtra("isPlaying", isPlaying);
+            if (Build.VERSION.SDK_INT >= 26) {
+                startForegroundService(serviceIntent);
+            } else {
+                startService(serviceIntent);
+            }
+        } catch (Exception ignored) {
+        }
         try {
             manager.notify(MEDIA_NOTIFICATION_ID, notification);
         } catch (SecurityException ignored) {

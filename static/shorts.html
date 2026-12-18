@@ -95,6 +95,9 @@
   var toastEl = document.getElementById('toast');
   var audio = new Audio();
   audio.preload = 'auto';
+  var preloadAudio = new Audio();
+  preloadAudio.preload = 'auto';
+  var preloadedId = null;
   var tracks = [], current = -1, loading = false, term = TERMS[0].q, page = 0;
   var useFallback = false; // backend fail ho to iTunes previews
   var playToken = 0;
@@ -224,6 +227,20 @@
     } catch (e) {}
   }
 
+  function bindShortsAudio(el) {
+    if (!el || el.dataset.swBound) return;
+    el.dataset.swBound = '1';
+    el.addEventListener('timeupdate', function () {
+      if (el !== audio) return;
+      var item = feed.children[current];
+      if (!item || !el.duration) return;
+      item.querySelector('.progress').style.width = (el.currentTime / el.duration * 100) + '%';
+    });
+    el.addEventListener('ended', function () { if (el === audio) goTo(current + 1); });
+    el.addEventListener('pause', function () { if (el === audio) { setPlayingUI(); updateMediaSession(tracks[current]); } });
+    el.addEventListener('playing', function () { if (el === audio) { setPlayingUI(); updateMediaSession(tracks[current]); } });
+  }
+
   function play(i) {
     var t = tracks[i];
     if (!t) return;
@@ -233,6 +250,26 @@
     }
     current = i;
     var token = ++playToken;
+    // Background-safe: agla gaana dusre element me load hai to wahi chalao
+    if (preloadedId === t.id && preloadAudio.src) {
+      var oldAudio = audio;
+      audio = preloadAudio;
+      preloadAudio = oldAudio;
+      preloadedId = null;
+      bindShortsAudio(audio);
+      try { preloadAudio.pause(); preloadAudio.removeAttribute('src'); preloadAudio.load(); } catch (e) {}
+      setPlayingUI();
+      audio.play().then(function () {
+        if (token === playToken) {
+          setPlayingUI(); updateMediaSession(t);
+          var nx2 = tracks[i + 1];
+          if (nx2) resolveStream(nx2).then(function (src2) {
+            preloadedId = nx2.id; preloadAudio.src = src2; preloadAudio.load();
+          }).catch(function () {});
+        }
+      }).catch(function () {});
+      return;
+    }
     audio.pause();
     setPlayingUI();
     if (t.source === 'backend' && !t.streamUrl) toast('🎵 JioSaavn se load ho raha hai…');
@@ -244,7 +281,9 @@
       if (token === playToken) {
         setPlayingUI(); updateMediaSession(t);
         var nx = tracks[i + 1];
-        if (nx) resolveStream(nx).catch(function () {});
+        if (nx) resolveStream(nx).then(function (src) {
+          preloadedId = nx.id; preloadAudio.src = src; preloadAudio.load();
+        }).catch(function () {});
       }
     }).catch(function () {
       if (token !== playToken) return;
@@ -263,14 +302,7 @@
     feed.children[i].scrollIntoView({ behavior: 'smooth' });
   }
 
-  audio.addEventListener('timeupdate', function () {
-    var el = feed.children[current];
-    if (!el || !audio.duration) return;
-    el.querySelector('.progress').style.width = (audio.currentTime / audio.duration * 100) + '%';
-  });
-  audio.addEventListener('ended', function () { goTo(current + 1); });
-  audio.addEventListener('pause', function () { setPlayingUI(); updateMediaSession(tracks[current]); });
-  audio.addEventListener('playing', function () { setPlayingUI(); updateMediaSession(tracks[current]); });
+  bindShortsAudio(audio);
 
   var observer = new IntersectionObserver(function (entries) {
     entries.forEach(function (en) {
