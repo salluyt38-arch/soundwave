@@ -1555,9 +1555,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 nextIndex = (nextIndex + 1) % activeQueue.length;
             }
         } else if (nextIndex >= activeQueue.length) {
-            // Queue reached the end: auto-fetch more and wrap seamlessly
-            fillInfiniteQueue();
-            nextIndex = 0;
+            // Queue khatam: naye gaane aane ka wait karo, phir agla chalao.
+            // Background me bhi yahi chalta hai kyunki next stream prefetch hota hai.
+            const beforeLen = activeQueue.length;
+            fillInfiniteQueue().then(() => {
+                playTrackByIndex(activeQueue.length > beforeLen ? beforeLen : 0);
+            });
+            return;
         }
         playTrackByIndex(nextIndex);
     }
