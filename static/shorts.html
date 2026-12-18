@@ -241,7 +241,11 @@
       audio.src = src;
       return audio.play();
     }).then(function () {
-      if (token === playToken) { setPlayingUI(); updateMediaSession(t); }
+      if (token === playToken) {
+        setPlayingUI(); updateMediaSession(t);
+        var nx = tracks[i + 1];
+        if (nx) resolveStream(nx).catch(function () {});
+      }
     }).catch(function () {
       if (token !== playToken) return;
       toast('Ye gaana play nahi hua, agla chal raha hai');

@@ -126,13 +126,66 @@
         if (playingCardEl === cardEl && btn) btn.textContent = '⏸';
         setStatus(usedPreview
           ? '⚠️ Poora gaana nahi mila — sirf 30s preview chal raha hai.'
-          : '♪ Poora gaana chal raha hai • scroll karo, aur ayenge…');
+          : '♪ Poora gaana chal raha hai • khatam hote hi agla apne aap chalega…');
+        updateFeedMediaSession(cardEl);
+        prefetchNextCard(cardEl);
       })
       .catch(function () {
         if (btn) btn.textContent = '▶';
         if (playingCardEl === cardEl) playingCardEl = null;
         setStatus('⚠️ Ye gaana play nahi hua — dusra card try karo.');
       });
+  }
+
+  // Background / lock-screen controls + agla gaana pehle se taiyaar rakho,
+  // taaki gaana khatam hote hi background me bhi next apne aap chale.
+  function updateFeedMediaSession(cardEl) {
+    if (!('mediaSession' in navigator) || !cardEl) return;
+    try {
+      var img = cardEl.querySelector('.feed-art img');
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: cardEl.getAttribute('data-title') || 'SoundWave',
+        artist: cardEl.getAttribute('data-artist') || 'SoundWave',
+        album: 'SoundWave',
+        artwork: img && img.src ? [{ src: img.src, sizes: '600x600', type: 'image/jpeg' }] : []
+      });
+      navigator.mediaSession.playbackState = 'playing';
+      navigator.mediaSession.setActionHandler('play', function () { audio.play().catch(function () {}); });
+      navigator.mediaSession.setActionHandler('pause', function () { audio.pause(); });
+      navigator.mediaSession.setActionHandler('nexttrack', function () { playNextCard(); });
+      navigator.mediaSession.setActionHandler('previoustrack', function () { playPrevCard(); });
+    } catch (e) {}
+  }
+
+  function prefetchNextCard(cardEl) {
+    var next = cardEl && cardEl.nextElementSibling;
+    if (!next || !next.classList.contains('feed-card')) return;
+    resolveFullStream(next.getAttribute('data-title') || '', next.getAttribute('data-artist') || '')
+      .catch(function () {});
+  }
+
+  function playCardEl(cardEl) {
+    if (!cardEl) return;
+    togglePreview(cardEl, cardEl.getAttribute('data-preview'));
+    if (cardEl.scrollIntoView) cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+
+  function playNextCard() {
+    var next = playingCardEl && playingCardEl.nextElementSibling;
+    if (next && next.classList.contains('feed-card')) { playCardEl(next); return; }
+    // Cards khatam: aur load karo, phir naye pehle card se chalao
+    var before = grid ? grid.children.length : 0;
+    loadMore();
+    setTimeout(function () {
+      var card = grid && grid.children[before];
+      if (card) playCardEl(card);
+      else if (grid && grid.children[0]) playCardEl(grid.children[0]);
+    }, 1200);
+  }
+
+  function playPrevCard() {
+    var prev = playingCardEl && playingCardEl.previousElementSibling;
+    if (prev && prev.classList.contains('feed-card')) playCardEl(prev);
   }
 
   function cardHTML(t) {
@@ -216,7 +269,10 @@
       var card = e.target.closest ? e.target.closest('.feed-card') : null;
       if (card) togglePreview(card, card.getAttribute('data-preview'));
     });
-    audio.addEventListener('ended', stopPlaying);
+    audio.addEventListener('ended', function () { playNextCard(); });
+    audio.addEventListener('error', function () {
+      if (playingCardEl && audio.src) setTimeout(playNextCard, 600);
+    });
 
     var rootEl = document.getElementById('viewportScroll');
     if ('IntersectionObserver' in window) {
