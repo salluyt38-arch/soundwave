@@ -33,6 +33,11 @@ document.addEventListener('DOMContentLoaded', () => {
     // =============================================================
     const SILENT_AUDIO_CARRIER = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
     const streamUrlCache = new Map();
+    // Dusra audio element: agla gaana pehle se load rakhta hai taaki site
+    // background me ho tab bhi ended par bina fetch/src-change ke next chale.
+    let preloadAudio = new Audio();
+    preloadAudio.preload = 'auto';
+    let preloadedTrackId = null;
     let bgAudioContext = null;
     let isQueueRefilling = false;
 
@@ -95,7 +100,16 @@ document.addEventListener('DOMContentLoaded', () => {
         const next1 = activeQueue[(currentTrackIndex + 1) % activeQueue.length];
         const next2 = activeQueue[(currentTrackIndex + 2) % activeQueue.length];
         const next3 = activeQueue[(currentTrackIndex + 3) % activeQueue.length];
-        if (next1) prefetchTrackStream(next1);
+        if (next1) {
+            prefetchTrackStream(next1).then(() => {
+                const url = streamUrlCache.get(next1.id);
+                if (url && preloadedTrackId !== next1.id) {
+                    preloadedTrackId = next1.id;
+                    preloadAudio.src = url;
+                    preloadAudio.load();
+                }
+            });
+        }
         if (next2) prefetchTrackStream(next2);
         if (next3) prefetchTrackStream(next3);
     }
@@ -202,7 +216,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const libraryTableBody = document.getElementById('libraryTableBody') || document.getElementById('likedSongsTableBody');
 
     // Player Bar Elements
-    const audio = document.getElementById('audioPlaybackEngine');
+    let audio = document.getElementById('audioPlaybackEngine');
 
 
     const playerCoverImg = document.getElementById('playerCoverImg');
@@ -746,22 +760,8 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         }
 
-        // Audio Engine Events
-        audio.addEventListener('timeupdate', updateAudioProgress);
-        audio.addEventListener('ended', onTrackEnded);
-
-        // Auto-recover from any network stream error in background
-        audio.addEventListener('error', (e) => {
-            if (!audio.src || audio.src === window.location.href) return;
-            console.warn('Audio element error noticed:', e);
-        });
-
-        // Trigger prefetch for next songs when current song reaches midway
-        audio.addEventListener('timeupdate', () => {
-            if (audio.duration && audio.currentTime > 8 && audio.currentTime % 15 < 0.5) {
-                scheduleUpcomingPrefetch();
-            }
-        });
+        // Audio Engine Events (swap-safe binding)
+        bindAudioEvents(audio);
 
         // Keep-alive when tab goes to background or user locks screen
         document.addEventListener('visibilitychange', () => {
@@ -784,45 +784,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 requestAppWakeLock();
             }
         });
-        audio.addEventListener('play', () => {
-            const ytNative = document.getElementById('ytNativeVideo');
-            if (ytNative && !ytNative.paused) ytNative.pause();
-            if (svgPlay) svgPlay.classList.add('hidden');
-            if (svgPause) svgPause.classList.remove('hidden');
-            if (svgModalPlay) svgModalPlay.classList.add('hidden');
-            if (svgModalPause) svgModalPause.classList.remove('hidden');
-            updateMediaSessionPlaybackState('playing');
-
-            const cur = activeQueue[currentTrackIndex];
-            if (cur && window.SoundWaveNative && window.SoundWaveNative.updateNotification) {
-                try { window.SoundWaveNative.updateNotification(cur.title, cur.channel || 'SoundWave', true); } catch(e) {}
-            }
-        });
-        audio.addEventListener('pause', () => {
-            if (svgPlay) svgPlay.classList.remove('hidden');
-            if (svgPause) svgPause.classList.add('hidden');
-            if (svgModalPlay) svgModalPlay.classList.remove('hidden');
-            if (svgModalPause) svgModalPause.classList.add('hidden');
-            updateMediaSessionPlaybackState('paused');
-
-            const cur = activeQueue[currentTrackIndex];
-            if (cur && window.SoundWaveNative && window.SoundWaveNative.updateNotification) {
-                try { window.SoundWaveNative.updateNotification(cur.title, cur.channel || 'SoundWave', false); } catch(e) {}
-            }
-        });
-        audio.addEventListener('waiting', () => {
-            if (playerSongArtist) {
-                playerSongArtist.setAttribute('data-prev-text', playerSongArtist.textContent);
-                playerSongArtist.textContent = 'Buffering stream...';
-            }
-        });
-        audio.addEventListener('playing', () => {
-            if (playerSongArtist && playerSongArtist.getAttribute('data-prev-text')) {
-                playerSongArtist.textContent = playerSongArtist.getAttribute('data-prev-text');
-                playerSongArtist.removeAttribute('data-prev-text');
-            }
-        });
-
         // Mobile Fullscreen Modal Open & Interactions
         const playerColLeft = document.querySelector('.player-col-left');
         if (playerColLeft) {
@@ -1484,6 +1445,22 @@ document.addEventListener('DOMContentLoaded', () => {
             try { window.SoundWaveNative.updateNotification(track.title, track.channel || 'SoundWave', true); } catch(e) {}
         }
 
+        // 0. BACKGROUND-SAFE: agla gaana dusre element me pehle se load hai to
+        // wahi element chala do — background me fetch/src-change ki rukawat nahi.
+        if (preloadedTrackId === track.id && preloadAudio.src) {
+            const oldAudio = audio;
+            audio = preloadAudio;
+            preloadAudio = oldAudio;
+            preloadedTrackId = null;
+            audio.volume = oldAudio.volume || 0.9;
+            bindAudioEvents(audio);
+            try { preloadAudio.pause(); preloadAudio.removeAttribute('src'); preloadAudio.load(); } catch(e) {}
+            const pp = audio.play();
+            if (pp) pp.catch(() => { setTimeout(() => audio.play().catch(() => {}), 120); });
+            scheduleUpcomingPrefetch();
+            return;
+        }
+
         // 1. INSTANT ZERO-GAP PLAYBACK IF STREAM WAS PRE-FETCHED
         const cachedUrl = streamUrlCache.get(track.id);
         if (cachedUrl) {
@@ -1575,6 +1552,63 @@ document.addEventListener('DOMContentLoaded', () => {
         let prevIndex = currentTrackIndex - 1;
         if (prevIndex < 0) prevIndex = activeQueue.length - 1;
         playTrackByIndex(prevIndex);
+    }
+
+
+    // Audio events har element par ek hi baar bandho (swap ke baad bhi kaam karein)
+    function bindAudioEvents(el) {
+        if (!el || el.dataset.swBound) return;
+        el.dataset.swBound = '1';
+        el.addEventListener('timeupdate', () => { if (el === audio) updateAudioProgress(); });
+        el.addEventListener('ended', () => { if (el === audio) onTrackEnded(); });
+        el.addEventListener('error', (e) => {
+            if (el !== audio || !el.src || el.src === window.location.href) return;
+            console.warn('Audio element error noticed:', e);
+            setTimeout(() => { if (el === audio && el.paused) playNext(); }, 800);
+        });
+        el.addEventListener('timeupdate', () => {
+            if (el === audio && el.duration && el.currentTime > 8 && el.currentTime % 15 < 0.5) {
+                scheduleUpcomingPrefetch();
+            }
+        });
+        el.addEventListener('play', () => {
+            if (el !== audio) return;
+            const ytNative = document.getElementById('ytNativeVideo');
+            if (ytNative && !ytNative.paused) ytNative.pause();
+            if (svgPlay) svgPlay.classList.add('hidden');
+            if (svgPause) svgPause.classList.remove('hidden');
+            if (svgModalPlay) svgModalPlay.classList.add('hidden');
+            if (svgModalPause) svgModalPause.classList.remove('hidden');
+            updateMediaSessionPlaybackState('playing');
+            const cur = activeQueue[currentTrackIndex];
+            if (cur && window.SoundWaveNative && window.SoundWaveNative.updateNotification) {
+                try { window.SoundWaveNative.updateNotification(cur.title, cur.channel || 'SoundWave', true); } catch(e) {}
+            }
+        });
+        el.addEventListener('pause', () => {
+            if (el !== audio || el.ended) return;
+            if (svgPlay) svgPlay.classList.remove('hidden');
+            if (svgPause) svgPause.classList.add('hidden');
+            if (svgModalPlay) svgModalPlay.classList.remove('hidden');
+            if (svgModalPause) svgModalPause.classList.add('hidden');
+            updateMediaSessionPlaybackState('paused');
+            const cur = activeQueue[currentTrackIndex];
+            if (cur && window.SoundWaveNative && window.SoundWaveNative.updateNotification) {
+                try { window.SoundWaveNative.updateNotification(cur.title, cur.channel || 'SoundWave', false); } catch(e) {}
+            }
+        });
+        el.addEventListener('waiting', () => {
+            if (el === audio && playerSongArtist) {
+                playerSongArtist.setAttribute('data-prev-text', playerSongArtist.textContent);
+                playerSongArtist.textContent = 'Buffering stream...';
+            }
+        });
+        el.addEventListener('playing', () => {
+            if (el === audio && playerSongArtist && playerSongArtist.getAttribute('data-prev-text')) {
+                playerSongArtist.textContent = playerSongArtist.getAttribute('data-prev-text');
+                playerSongArtist.removeAttribute('data-prev-text');
+            }
+        });
     }
 
     function onTrackEnded() {
@@ -1890,6 +1924,18 @@ document.addEventListener('DOMContentLoaded', () => {
                 ]
             });
             navigator.mediaSession.playbackState = 'playing';
+            // Har gaane par handlers dobara lagao — lock-screen next/prev
+            // kuch browser me purane handler bhool jate hain.
+            setupMediaSession();
+            if (navigator.mediaSession.setPositionState && isFinite(audio.duration) && audio.duration > 0) {
+                try {
+                    navigator.mediaSession.setPositionState({
+                        duration: audio.duration,
+                        playbackRate: audio.playbackRate || 1,
+                        position: Math.min(audio.currentTime || 0, audio.duration)
+                    });
+                } catch(e) {}
+            }
         } catch(e) {
             console.warn('Error setting MediaMetadata:', e);
         }
@@ -3599,6 +3645,9 @@ document.addEventListener('DOMContentLoaded', () => {
             if (btn) btn.click();
         }
     };
+
+    window.nextTrack = window.playNext;
+    window.previousTrack = window.playPrev;
 
     // Video Autoplay: When a video finishes, auto-play next video in grid
     const ytNativeVideoForAutoplay = document.getElementById('ytNativeVideo');

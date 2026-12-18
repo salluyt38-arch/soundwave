@@ -15,6 +15,9 @@
   var cache = null, cursor = 0;
   var seen = {};
   var audio = new Audio();
+  var preloadAudio = new Audio();
+  preloadAudio.preload = 'auto';
+  var preloadedTitle = null;
   var playingCardEl = null;
   var fullStreamCache = {};
   var API_BASE = (/(^|\.)(onrender\.com|pages\.dev)$/.test(location.hostname) || location.hostname === 'localhost' || location.hostname === '127.0.0.1')
@@ -45,6 +48,15 @@
       '.feed-artist{color:#a7a7a7;font-size:12px;margin:0 2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
       '#apiFeedStatus{text-align:center;color:#a7a7a7;padding:18px;font-size:13px}';
     document.head.appendChild(st);
+  }
+
+  function bindFeedAudio(el) {
+    if (!el || el.dataset.swBound) return;
+    el.dataset.swBound = '1';
+    el.addEventListener('ended', function () { if (el === audio) playNextCard(); });
+    el.addEventListener('error', function () {
+      if (el === audio && playingCardEl && el.src) setTimeout(playNextCard, 600);
+    });
   }
 
   function stopPlaying() {
@@ -108,6 +120,22 @@
     }
     stopPlaying();
     playingCardEl = cardEl;
+    // Background-safe: agla gaana dusre element me load hai to wahi chalao
+    if (preloadedTitle && preloadedTitle === (cardEl.getAttribute('data-title') || '') && preloadAudio.src) {
+      var oldAudio = audio;
+      audio = preloadAudio;
+      preloadAudio = oldAudio;
+      preloadedTitle = null;
+      bindFeedAudio(audio);
+      try { preloadAudio.pause(); preloadAudio.removeAttribute('src'); preloadAudio.load(); } catch (e) {}
+      audio.play().then(function () {
+        if (btn) btn.textContent = '⏸';
+        setStatus('♪ Poora gaana chal raha hai • khatam hote hi agla apne aap chalega…');
+        updateFeedMediaSession(cardEl);
+        prefetchNextCard(cardEl);
+      }).catch(function () { if (btn) btn.textContent = '▶'; });
+      return;
+    }
     if (btn) btn.textContent = '⏳';
     setStatus('🎵 Poora gaana load ho raha hai…');
     var usedPreview = false;
@@ -160,7 +188,13 @@
   function prefetchNextCard(cardEl) {
     var next = cardEl && cardEl.nextElementSibling;
     if (!next || !next.classList.contains('feed-card')) return;
-    resolveFullStream(next.getAttribute('data-title') || '', next.getAttribute('data-artist') || '')
+    var nt = next.getAttribute('data-title') || '';
+    resolveFullStream(nt, next.getAttribute('data-artist') || '')
+      .then(function (src) {
+        preloadedTitle = nt;
+        preloadAudio.src = src;
+        preloadAudio.load();
+      })
       .catch(function () {});
   }
 
@@ -269,10 +303,7 @@
       var card = e.target.closest ? e.target.closest('.feed-card') : null;
       if (card) togglePreview(card, card.getAttribute('data-preview'));
     });
-    audio.addEventListener('ended', function () { playNextCard(); });
-    audio.addEventListener('error', function () {
-      if (playingCardEl && audio.src) setTimeout(playNextCard, 600);
-    });
+    bindFeedAudio(audio);
 
     var rootEl = document.getElementById('viewportScroll');
     if ('IntersectionObserver' in window) {
