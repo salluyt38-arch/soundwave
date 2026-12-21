@@ -29,4 +29,5 @@ x.font='600 '+Math.min(w/22,48)+'px Arial';x.fillStyle='#ffe082';x.fillText(sub.
 x.font='700 '+Math.min(w/30,36)+'px Arial';x.fillStyle='#fff';x.fillText(brand.value,w/2,h-40)}
 document.getElementById('dl').onclick=()=>{draw();c.toBlob(bl=>{let a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='soundwave-poster.png';a.click()},'image/png')};
 ['title','sub','brand','size','theme'].forEach(id=>document.getElementById(id).oninput=draw);draw();
-</script></body></html>
+</script><script src="adsterra-ads.js"></script>
+</body></html>

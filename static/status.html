@@ -34,4 +34,5 @@ rec.start();if(audio){audio.currentTime=+start.value;audio.play()}let t0=perform
 (function f(){let t=(performance.now()-t0)/1000;draw(t);msg.textContent='Video ban raha hai... '+Math.floor(t)+' / '+len.value+' second';if(t<+len.value)requestAnimationFrame(f);else{if(audio)audio.pause();rec.stop()}})()}
 function makePng(){draw(0);c.toBlob(bl=>{let a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='soundwave-status.png';a.click()},'image/png')}
 draw(0);
-</script></body></html>
+</script><script src="adsterra-ads.js"></script>
+</body></html>
