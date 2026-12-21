@@ -950,6 +950,41 @@
                             <div id="apiFeedStatus">Loading songs…</div>
                             <div id="apiFeedSentinel" style="height: 10px;"></div>
                         </div>
+
+                        <!-- ADSTERRA NATIVE BANNER (FREE USERS ONLY) -->
+                        <div class="adsterra-home-bottom" id="adsterraHomeBottom" style="margin: 2rem auto 5rem auto; padding: 0 1rem; max-width: 1100px; text-align: center;">
+                            <div id="container-017dd5d2a1e1720a279b74ead0093fba"></div>
+                        </div>
+                        <script>
+                        (function () {
+                            function isPremiumUser() {
+                                try {
+                                    var raw = localStorage.getItem('soundwave_subscription_data');
+                                    if (raw) {
+                                        var sub = JSON.parse(raw);
+                                        if (sub && sub.active) return true;
+                                    }
+                                    if (localStorage.getItem('soundwave_vip_active') === 'true') {
+                                        var expiry = localStorage.getItem('soundwave_vip_expiry');
+                                        if (!expiry || new Date(expiry).getTime() > Date.now()) return true;
+                                    }
+                                } catch (e) {}
+                                return false;
+                            }
+                            var slot = document.getElementById('adsterraHomeBottom');
+                            if (!slot) return;
+                            if (isPremiumUser()) {
+                                slot.remove();
+                                return;
+                            }
+                            var s = document.createElement('script');
+                            s.async = true;
+                            s.setAttribute('fetchpriority', 'high');
+                            s.setAttribute('data-cfasync', 'false');
+                            s.src = 'https://bauval.org/21/017dd5d2a1e1720a279b74ead0093fba';
+                            slot.insertBefore(s, slot.firstChild);
+                        })();
+                        </script>
                     </div>
 
                     <!-- TAB 2: SEARCH VIEW -->
