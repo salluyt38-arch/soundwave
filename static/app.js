@@ -384,6 +384,10 @@ document.addEventListener('DOMContentLoaded', () => {
         document.querySelectorAll('.mob-tab-btn').forEach(b => {
             b.classList.toggle('active', b.getAttribute('data-tab') === tabName);
         });
+        document.querySelectorAll('.side-link[data-tab]').forEach(b => {
+            if (b.classList.contains('active')) b.setAttribute('aria-current', 'page');
+            else b.removeAttribute('aria-current');
+        });
 
         // Special highlight for sidebar Liked Card
         if (sideLikedBtn) {
@@ -2005,6 +2009,17 @@ document.addEventListener('DOMContentLoaded', () => {
         toastTimeout = setTimeout(() => {
             spToastAlert.classList.add('hidden');
         }, 2500);
+        // Wake Render backend early on initial load + '/' shortcut to focus Search
+        setTimeout(() => {
+            try { fetch((API_BASE || '') + '/api/health', { method: 'GET', keepalive: true }).catch(() => {}); } catch (e) {}
+        }, 1200);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey) {
+                const tag = document.activeElement && document.activeElement.tagName;
+                if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (document.activeElement && document.activeElement.isContentEditable)) return;
+                if (globalSearchInput) { e.preventDefault(); globalSearchInput.focus(); }
+            }
+        });
     }
 
     // --- 17. UTILITY HELPERS ---

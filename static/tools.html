@@ -246,7 +246,7 @@
       selectedImages.forEach(file => {
         const reader = new FileReader();
         reader.onload = function(evt) {
-          printWin.document.write(`<img src="${evt.target.result}" />`);
+          printWin.document.write(`<img src="${evt.target.result}" alt="Selected PDF page" />`);
           loaded++;
           if (loaded === selectedImages.length) {
             printWin.document.write('</body></html>');

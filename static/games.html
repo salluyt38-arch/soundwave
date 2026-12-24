@@ -71,7 +71,7 @@ h1{font-size:30px;background:linear-gradient(135deg,#d4af37,#f3d27a);-webkit-bac
 </div>
 <main class="grid" id="grid"></main>
 
-<div id="player" role="dialog" aria-label="Game player">
+<div id="player" role="dialog" aria-modal="true" aria-label="Game player">
 <div class="bar"><b id="ptitle"></b>
 <button id="touchToggle" type="button">🕹️ Touch</button>
 <a id="newtab" href="#" target="_blank" rel="noopener">Naye tab me khelo</a>
@@ -96,7 +96,7 @@ function render(){
  const list=GAMES.filter(function(g){
    if(activeGroup==='Playable'&&!g.play_url)return false;
    if(activeGroup!=='All'&&activeGroup!=='Playable'&&g.group!==activeGroup)return false;
-   if(q&&!(g.name+' '+g.category+' '+g.group).toLowerCase().includes(q))return false;
+   if(q&&!(g.name+' '+g.category+' '+g.group+' '+(g.note||'')).toLowerCase().includes(q))return false;
    return true;
  });
  grid.innerHTML=list.length?list.map(function(g){

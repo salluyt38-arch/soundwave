@@ -260,7 +260,7 @@
     setStatus('⏳ Loading more songs from API…');
     var term = TERMS[termIndex % TERMS.length];
     var url = 'https://itunes.apple.com/search?term=' + encodeURIComponent(term) +
-      '&media=music&entity=song&limit=200&country=IN';
+      '&media=music&entity=song&limit=50&country=IN';
     fetch(url).then(function (r) { return r.json(); }).then(function (data) {
       cache = ((data && data.results) || []).filter(function (t) { return t.previewUrl && t.trackId; });
       cursor = 0;

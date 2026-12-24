@@ -780,7 +780,7 @@ function finishRace(){
  var canNext=progress.unlocked>level;
  ovTitle.textContent=rank===1?'🏆 Jeet Gaye!':rank<=3?'🥉 Top-3 Finish!':'🏁 Race Khatam';
  ovBody.innerHTML='<p style="font-size:19px">Level '+level+' · Position <b style="color:#f3d27a">P'+rank+'</b></p>'+
-  '<div id="lvlInfo">⏱️ Total Time: <b>'+fmt(raceTime)+'</b><br>'+
+  '<div class="lvlInfo" id="lvlEndInfo">⏱️ Total Time: <b>'+fmt(raceTime)+'</b><br>'+
   '⚡ Best Lap: <b>'+fmt(bestLapTime)+'</b> · '+cfg.laps+' Laps<br>'+
   cfg.tod.name+' · '+cfg.weather.name+'<br>'+
   (unlockedNext?'🔓 <b style="color:#5cff7a">Level '+(level+1)+' unlock ho gaya!</b>'

@@ -79,3 +79,12 @@ build_tools/
 merged_dex/
 src/
 
+# Local build/deploy caches
+.gradle-home/
+.netlify/
+android-sdk/
+android/.gradle/
+android/app/build/
+android/local.properties
+static/style.css.backup_*
+

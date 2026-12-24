@@ -3,12 +3,14 @@
 <meta name="description" content="Apni photo aur gaane se SoundWave me 15 ya 30 second ka WhatsApp Status video banao aur download karo.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://soundwaveapp.pages.dev/status.html">
-<style>body{margin:0;font-family:system-ui;background:#0b0b14;color:#fff;padding:14px}h1{font-size:22px}a{color:#25d366}input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #333;background:#141424;color:#fff;box-sizing:border-box;margin:5px 0}button{background:#25d366;color:#000;border:0;padding:12px 16px;border-radius:10px;font-weight:800;margin:6px 4px 0 0}button.alt{background:#2a2a44;color:#fff}canvas{width:min(100%,360px);aspect-ratio:9/16;border-radius:14px;margin-top:12px;background:#222;display:block}label{font-size:13px;color:#bbb}.row{display:flex;gap:8px}.row>*{flex:1}</style></head>
+<link rel="icon" href="icon.svg">
+<meta name="theme-color" content="#0b0b14">
+<style>body{margin:0 auto;max-width:560px;font-family:system-ui;background:#0b0b14;color:#fff;padding:14px}h1{font-size:22px}a{color:#25d366}input,select{width:100%;padding:11px;border-radius:10px;border:1px solid #333;background:#141424;color:#fff;box-sizing:border-box;margin:5px 0}button{background:#25d366;color:#000;border:0;padding:12px 16px;border-radius:10px;font-weight:800;margin:6px 4px 0 0}button.alt{background:#2a2a44;color:#fff}canvas{width:min(100%,360px);aspect-ratio:9/16;border-radius:14px;margin-top:12px;background:#222;display:block}label{font-size:13px;color:#bbb}.row{display:flex;gap:8px}.row>*{flex:1}</style></head>
 <body><a href="index.html">← SoundWave Home</a><h1>📱 WhatsApp Status Maker</h1>
 <label>Apni photo</label><input id="photo" type="file" accept="image/*">
 <label>Gaana (MP3)</label><input id="song" type="file" accept="audio/*">
 <label>Status line</label><input id="line" value="🎵 Mera Status 🎵">
-<div class="row"><div><label>Gaana start (second)</label><input id="start" type="number" value="0"></div>
+<div class="row"><div><label>Gaana start (second)</label><input id="start" type="number" min="0" value="0"></div>
 <div><label>Lambai</label><select id="len"><option>15</option><option selected>30</option></select></div></div>
 <label>Background rang</label><select id="bg"><option value="#0f2027,#2c5364">Neela</option><option value="#3a1c71,#d76d77">Gulabi</option><option value="#134e5e,#71b280">Hara</option><option value="#000,#434343">Kala</option></select>
 <canvas id="c" width="720" height="1280"></canvas>
@@ -25,7 +27,8 @@ if(img&&img.naturalWidth){let s=Math.max(720/img.width,1280/img.height)*(1+t*.02
 x.textAlign='center';x.fillStyle='#fff';x.font='900 54px Arial';x.shadowColor='#000';x.shadowBlur=12;
 let words=String(line.value||'').split(' '),lines=[],l='';for(let w of words){if((l+' '+w).length>18){lines.push(l);l=w}else l=l?l+' '+w:w}lines.push(l);
 lines.forEach((s,i)=>x.fillText(s,360,1050+i*66));x.font='700 30px Arial';x.fillText('SoundWave',360,80)}
-function preview(){if(recording)return;if(rafId)cancelAnimationFrame(rafId);if(audio){audio.currentTime=Math.max(0,+start.value||0);audio.play().catch(()=>{})}let t0=performance.now();(function f(){let t=(performance.now()-t0)/1000;draw(t);if(t<(+len.value||15))rafId=requestAnimationFrame(f);else if(audio)audio.pause()})()}
+function preview(){if(recording)return;if(rafId)cancelAnimationFrame(rafId);if(audio){audio.loop=true;audio.currentTime=Math.max(0,+start.value||0);audio.play().catch(()=>{})}let t0=performance.now();(function f(){let t=(performance.now()-t0)/1000;draw(t);if(t<(+len.value||15))rafId=requestAnimationFrame(f);else if(audio)audio.pause()})()}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&!recording&&audio)try{audio.pause();}catch(_){}});
 async function makeVideo(){if(recording)return;if(!window.MediaRecorder||!c.captureStream){msg.textContent='Is browser me video recording support nahi hai — Sirf Photo PNG try karo';return;}
 recording=true;if(rafId)cancelAnimationFrame(rafId);msg.textContent='Video ban raha hai... rukna mat, page khula rakho';let stream=c.captureStream(30);
 if(audio){try{if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();let src=audioCtx.createMediaElementSource(audio);mediaDest=audioCtx.createMediaStreamDestination();src.connect(mediaDest);src.connect(audioCtx.destination);}if(audioCtx.state==='suspended')await audioCtx.resume();mediaDest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr))}catch(e){}}

@@ -1,7 +1,8 @@
 {
+  "id": "/",
   "name": "SoundWave — Music & Cinema HD",
   "short_name": "SoundWave",
-  "description": "Unlimited Bollywood, Punjabi, and International music & 1080p Cinema with zero background interruptions.",
+  "description": "Unlimited Bollywood, Punjabi, and International music, Shorts, AI Photo Enhance & Free Tools.",
   "start_url": "/?mode=standalone",
   "scope": "/",
   "display": "standalone",
@@ -21,5 +22,12 @@
       "type": "image/jpeg",
       "purpose": "any"
     }
+  ],
+  "shortcuts": [
+    { "name": "Shorts", "url": "/shorts.html", "description": "Vertical music Shorts feed" },
+    { "name": "AI Photo Enhance", "url": "/enhance.html", "description": "Real-ESRGAN AI photo enhancer" },
+    { "name": "Digital Khata", "url": "/khata.html", "description": "Udhaar & payment khata" },
+    { "name": "Budget Planner", "url": "/budget.html", "description": "Offline income & expense tracker" },
+    { "name": "Game Zone 49", "url": "/games.html", "description": "3D browser games with touch controls" }
   ]
 }

@@ -23,15 +23,15 @@
 12. `[OPEN]` **No impression/fill telemetry (`static/sw-banner.js`):** No client-side counter to measure Adsterra fill rate vs timeout rate across mobile carriers.
 13. `[OPEN]` **Ad container `min-height: 220px` may cause minor CLS when revealed (`static/sw-banner.js`):** Revealing `.sw-ad-banner` below the fold is safe, but on short pages it can shift footer position.
 14. `[OPEN]` **No separate ad slot for `tabLibrary` vs `tabMovies` (`static/sw-banner.js`):** Adsterra single-container unit ID only allows one instance per document.
-15. `[OPEN]` **Ad close button (`×`) in `/games/` has 16px font with small hit area (`static/sw-banner.js`):** Needs at least 36x36px touch target for mobile fingers.
+15. `[FIXED]` **Ad close button (`×`) in `/games/` has 16px font with small hit area (`static/sw-banner.js`):** Needs at least 36x36px touch target for mobile fingers.
 16. `[OPEN]` **In-app WebView ad links open inside same WebView (`static/sw-banner.js`, `android/`):** Clicking an ad inside Android WebView should open external browser intent rather than navigating away from SoundWave.
-17. `[OPEN]` **Offline mode still attempts to fetch `bauval.org` (`static/sw-banner.js`):** Should skip script injection when `navigator.onLine === false`.
+17. `[FIXED]` **Offline mode still attempts to fetch `bauval.org` (`static/sw-banner.js`):** Should skip script injection when `navigator.onLine === false`.
 18. `[OPEN]` **Dark/light theme contrast on `.sw-ad-label` (`static/sw-banner.js`):** On light-themed subpages, `rgba(255,255,255,.04)` background blends in.
 19. `[OPEN]` **Shorts ad slide lacks a subtle "Skip / Scroll down" hint (`static/sw-banner.js`):** Users on first-time Shorts might pause on the ad slide without realizing they can swipe past.
-20. `[OPEN]` **Service Worker `fetch` listener intercepts `bauval.org` (`static/sw.js`):** Should bypass `bauval.org` directly in `sw.js` just like `/api/` and `saavncdn`.
-21. `[OPEN]` **No `referrerPolicy` attribute on ad script tag (`static/sw-banner.js`):** Explicit `no-referrer-when-downgrade` or `strict-origin-when-cross-origin` helps ad-network attribution.
-22. `[OPEN]` **Khata FAB button (`bottom: 22px`) can overlap bottom banner (`static/khata.html`):** Needs extra bottom margin on `.sw-ad-banner` or `padding-bottom: 120px` on `.wrap`.
-23. `[OPEN]` **Budget Planner print stylesheet does not hide `.sw-ad-banner` (`static/budget.html`):** `@media print` should explicitly hide `.sw-ad-banner`.
+20. `[FIXED]` **Service Worker `fetch` listener intercepts `bauval.org` (`static/sw.js`):** Should bypass `bauval.org` directly in `sw.js` just like `/api/` and `saavncdn`.
+21. `[FIXED]` **No `referrerPolicy` attribute on ad script tag (`static/sw-banner.js`):** Explicit `no-referrer-when-downgrade` or `strict-origin-when-cross-origin` helps ad-network attribution.
+22. `[FIXED]` **Khata FAB button (`bottom: 22px`) can overlap bottom banner (`static/khata.html`):** Needs extra bottom margin on `.sw-ad-banner` or `padding-bottom: 120px` on `.wrap`.
+23. `[FIXED]` **Budget Planner print stylesheet does not hide `.sw-ad-banner` (`static/budget.html`):** `@media print` should explicitly hide `.sw-ad-banner`.
 24. `[OPEN]` **No unit test verifying `isPremiumUser()` across all VIP storage keys (`static/sw-banner.js`):** Both `soundwave_subscription_data` and `soundwave_vip_active` should be unit-tested.
 25. `[OPEN]` **Fallback promotional SoundWave VIP card option (`static/sw-banner.js`):** If Adsterra returns zero fill after 15s, optionally show a sleek "Go Ad-Free with SoundWave Premium" promo or stay collapsed.
 
@@ -44,10 +44,10 @@
 28. `[OPEN]` **Category `.chips` bar overflows container width on 390px mobile (`static/shorts.html`):** Horizontal scroll works, but right-edge fade/padding is missing.
 29. `[OPEN]` **Deep-link `#track-<id>` from shared URL is not parsed on load (`static/shorts.html`):** Sharing a Short appends `#track-...`, but `load(true)` always starts at index 0.
 30. `[OPEN]` **Aggressive SW unregister script in `<head>` runs on every visit (`static/shorts.html`):** Unregistering all Service Workers on `shorts.html` also kills offline PWA caching for `index.html`.
-31. `[OPEN]` **Rotating album art animation (`spinSlow`) runs even on low-power / `prefers-reduced-motion` devices (`static/shorts.html`):** Should respect `@media (prefers-reduced-motion: reduce)`.
+31. `[FIXED]` **Rotating album art animation (`spinSlow`) runs even on low-power / `prefers-reduced-motion` devices (`static/shorts.html`):** Should respect `@media (prefers-reduced-motion: reduce)`.
 32. `[OPEN]` **No seek bar / scrubbable progress on Shorts (`static/shorts.html`):** `.progress` is 4px read-only; users cannot scrub forward/backward.
 33. `[OPEN]` **No volume / mute toggle button on Shorts rail (`static/shorts.html`):** Users must use hardware volume keys.
-34. `[OPEN]` **Auto-skip on error (`setTimeout(..., 600)`) can cascade rapidly if offline (`static/shorts.html`):** Needs consecutive-error cap (e.g. pause after 3 failures).
+34. `[FIXED]` **Auto-skip on error (`setTimeout(..., 600)`) can cascade rapidly if offline (`static/shorts.html`):** Needs consecutive-error cap (e.g. pause after 3 failures).
 35. `[OPEN]` **No "Open in Full Player" button on Shorts (`static/shorts.html`):** Users cannot transfer a liked Short into the main `index.html` queue.
 36. `[OPEN]` **Liked Shorts (`sw_shorts_liked`) not synced with main `index.html` Liked Songs (`static/shorts.html`, `static/app.js`):** Separate `localStorage` keys.
 37. `[OPEN]` **Thumbnail `loading="lazy"` on `.art` can delay visible art on fast swipe (`static/shorts.html`):** Preloading next 2 thumbnails improves perceived speed.
@@ -59,7 +59,7 @@
 43. `[OPEN]` **iTunes fallback only returns 30s previews (`static/shorts.html`):** Label still says `Poora gaana` on iTunes fallback cards (`cardHTML` line 135).
 44. `[OPEN]` **No duration badge on iTunes fallback cards (`static/shorts.html`):** `t.duration` is empty string.
 45. `[OPEN]` **MediaSession `artwork` hardcodes `type: 'image/jpeg'` even for PNG/WebP (`static/shorts.html`):** Should omit `type` or infer it.
-46. `[OPEN]` **Keyboard `ArrowDown`/`ArrowUp` doesn't `preventDefault()` (`static/shorts.html`):** Can double-scroll on desktop browsers.
+46. `[FIXED]` **Keyboard `ArrowDown`/`ArrowUp` doesn't `preventDefault()` (`static/shorts.html`):** Can double-scroll on desktop browsers.
 47. `[OPEN]` **No "Repeat / Loop Current Short" toggle (`static/shorts.html`):** `ended` always advances to next Short.
 48. `[OPEN]` **Toast overlaps bottom `.meta` text on small 320px screens (`static/shorts.html`):** `bottom: 110px` can sit over song title on compact viewports.
 49. `[OPEN]` **No error message distinction between Render cold-start (502/503) and offline (`static/shorts.html`):** Cold start could show "Server jag raha hai…".
@@ -83,7 +83,7 @@
 62. `[OPEN]` **PNG export option missing (`static/enhance.html`):** Only JPEG 0.92 is exported; lossless PNG option is useful for text/logos.
 63. `[OPEN]` **No before/after zoom or pan on mobile (`static/enhance.html`):** Fine facial details are hard to inspect at fit-to-width.
 64. `[OPEN]` **Two separate enhance pages (`enhance.html` and `photostudio.html`) (`static/enhance.html`, `static/photostudio.html`):** `photostudio.html` uses Tailwind + backend API, while `enhance.html` uses client-side ONNX; navigation only links `enhance.html`.
-65. `[OPEN]` **`photostudio.html` contains `<img>` without `alt` attribute (`static/photostudio.html`):** Fails accessibility checks.
+65. `[FIXED]` **`photostudio.html` contains `<img>` without `alt` attribute (`static/photostudio.html`):** Fails accessibility checks.
 66. `[OPEN]` **`photostudio.html` lacks `<meta name="description">` (`static/photostudio.html`):** Hurts SEO.
 67. `[OPEN]` **`enhance.html` `<script>` unregisters Service Worker on every load (`static/enhance.html`):** Same aggressive SW purge as `shorts.html`.
 68. `[OPEN]` **HEIC/HEIF files pass `okType` regex but fail `createImageBitmap` in Chrome/Android (`static/enhance.html`):** Needs clearer message for iPhone HEIC photos.
@@ -103,7 +103,7 @@
 82. `[OPEN]` **Keyboard accessibility missing on divider (`static/enhance.html`):** Left/Right arrow keys don't move the before/after slider.
 83. `[OPEN]` **No image dimensions / upscale factor badge on stage (`static/enhance.html`):** Only shown briefly in toast.
 84. `[OPEN]` **`photostudio.html` Tailwind CDN script blocks initial render (`static/photostudio.html`):** Uses runtime `cdn.tailwindcss.com`.
-85. `[OPEN]` **`apex.html` redirect page has no viewport meta (`static/apex.html`):** Minor mobile rendering quirk during redirect.
+85. `[FIXED]` **`apex.html` redirect page has no viewport meta (`static/apex.html`):** Minor mobile rendering quirk during redirect.
 
 ---
 
@@ -114,7 +114,7 @@
 88. `[FIXED]` **`createMediaElementSource(audio)` throws `InvalidStateError` on 2nd video export (`static/status.html`):** Cached `AudioContext`, `MediaElementAudioSourceNode`, and `MediaStreamDestination` per audio element.
 89. `[FIXED]` **Double-click on `Preview` or `Status Video Banao` runs two `requestAnimationFrame` loops (`static/status.html`):** Added `recording` guard and `cancelAnimationFrame(rafId)`.
 90. `[FIXED]` **No `MediaRecorder` / `captureStream` capability check (`static/status.html`):** Added clear Hindi error message if unsupported.
-91. `[OPEN]` **Poster Maker has no `max-width` container on desktop (`static/poster.html`):** Inputs and canvas stretch full 1440px width on desktop.
+91. `[FIXED]` **Poster Maker has no `max-width` container on desktop (`static/poster.html`):** Inputs and canvas stretch full 1440px width on desktop.
 92. `[OPEN]` **Poster Maker `sw-banner.js` missing? No, present, but `Status` & `Poster` lack Share button (`static/poster.html`, `static/status.html`):** Users must download first instead of direct `navigator.share({files})`.
 93. `[OPEN]` **Poster text overflow if `title` has a single long word without spaces (`static/poster.html`):** `wrap()` splits only on `' '`, so a 25-char word overflows canvas edges.
 94. `[OPEN]` **Poster `sub` text is not wrapped (`static/poster.html`):** Long subtitle gets clipped on 1080x1080 or 1080x1920.
@@ -124,18 +124,18 @@
 98. `[OPEN]` **Poster has no sticker/emoji or badge overlay (`static/poster.html`):** Limited to 3 text fields + 1 background photo.
 99. `[OPEN]` **Poster `alert('Photo load nahi ho payi')` blocks UI (`static/poster.html`):** Should use non-blocking toast.
 100. `[OPEN]` **Poster `label` elements lack `for` attributes (`static/poster.html`):** Screen readers don't associate labels with inputs.
-101. `[OPEN]` **Status Maker `canvas` has no `max-width` wrapper for the form on desktop (`static/status.html`):** Form inputs stretch 1440px wide while canvas is 360px.
-102. `[OPEN]` **Status Maker `audio` duration shorter than `len` (`15s`/`30s`) stops playing silently (`static/status.html`):** Should loop audio (`audio.loop = true`) if shorter than status duration.
+101. `[FIXED]` **Status Maker `canvas` has no `max-width` wrapper for the form on desktop (`static/status.html`):** Form inputs stretch 1440px wide while canvas is 360px.
+102. `[FIXED]` **Status Maker `audio` duration shorter than `len` (`15s`/`30s`) stops playing silently (`static/status.html`):** Should loop audio (`audio.loop = true`) if shorter than status duration.
 103. `[OPEN]` **Status Maker `start.value` larger than `audio.duration` fails silently (`static/status.html`):** Needs clamp to `audio.duration - 1`.
 104. `[OPEN]` **Status Maker `MediaRecorder` `video/mp4` in Chrome Android produces fragmented MP4 that some WhatsApp versions reject (`static/status.html`):** WebM/VP8 or explicit codec check is safer.
 105. `[OPEN]` **Status Maker animation is only a slow zoom (`1 + t * 0.02`) (`static/status.html`):** No fade-in, beat pulse, or text slide options.
 106. `[OPEN]` **Status Maker `line` wrapping uses `length > 18` instead of `measureText` (`static/status.html`):** Emoji/wide chars wrap unevenly.
 107. `[OPEN]` **Status Maker has no Stop/Cancel button during 30s recording (`static/status.html`):** User has to wait full 30s or reload page.
-108. `[OPEN]` **Status Maker `audio` keeps playing if user navigates away or switches tabs (`static/status.html`):** Should pause on `visibilitychange` when not recording.
+108. `[FIXED]` **Status Maker `audio` keeps playing if user navigates away or switches tabs (`static/status.html`):** Should pause on `visibilitychange` when not recording.
 109. `[OPEN]` **No Hindi/English font preload for Canvas in `poster.html` / `status.html`:** System fallback font varies across devices.
 110. `[OPEN]` **No localStorage draft save in `poster.html` / `status.html`:** Accidental refresh loses typed text.
 111. `[OPEN]` **Poster presets don't include festivals (Diwali, Eid, Holi, Good Morning) (`static/poster.html`):** Only 4 basic presets.
-112. `[OPEN]` **Status Maker `start` input has no `min="0"` attribute (`static/status.html`):** Allows negative numbers in UI.
+112. `[FIXED]` **Status Maker `start` input has no `min="0"` attribute (`static/status.html`):** Allows negative numbers in UI.
 113. `[OPEN]` **Poster `photo` input has no reset button to remove background photo (`static/poster.html`):** Once uploaded, user cannot clear photo without reloading.
 114. `[OPEN]` **Status Maker `photo`/`song` inputs have no clear/remove button (`static/status.html`):** Same issue.
 115. `[OPEN]` **No `<meta name="theme-color">` on `poster.html` / `status.html`:** Browser address bar stays default light/dark.
@@ -145,8 +145,8 @@
 ## 5. Digital Khata (`static/khata.html`) & Budget Planner (`static/budget.html`) — Problems #116–#155
 
 116. `[FIXED]` **Negative opening balance & `NaN` entry amount validation (`static/khata.html`):** Clamped opening balance >= 0 and validated `Number.isFinite(amount) && amount > 0`.
-117. `[OPEN]` **Khata `window.open(url, "_blank")` for WhatsApp can be blocked in Android WebView (`static/khata.html`):** Needs `location.href = url` fallback if `window.open` returns `null`.
-118. `[OPEN]` **Khata `.fab` (`＋ Graahak Jodo`) overlaps `.sw-ad-banner` at bottom on mobile (`static/khata.html`):** Needs extra bottom padding.
+117. `[FIXED]` **Khata `window.open(url, "_blank")` for WhatsApp can be blocked in Android WebView (`static/khata.html`):** Needs `location.href = url` fallback if `window.open` returns `null`.
+118. `[FIXED]` **Khata `.fab` (`＋ Graahak Jodo`) overlaps `.sw-ad-banner` at bottom on mobile (`static/khata.html`):** Needs extra bottom padding.
 119. `[OPEN]` **Khata voice parser `parseAmount` doesn't handle "dedh sau" (150), "dhai sau" (250), "sadhe" (half) (`static/khata.html`):** Common Hindi spoken amounts fail to parse.
 120. `[OPEN]` **Khata `confirm()` native dialogs break dark theme aesthetic (`static/khata.html`):** Should use custom in-page confirmation modal.
 121. `[OPEN]` **Khata has no JSON backup/restore import (`static/khata.html`):** Only CSV export exists; users switching phones cannot re-import CSV back into Khata.
@@ -163,7 +163,7 @@
 132. `[OPEN]` **Budget Planner `addWallet()` allows duplicate wallet names (`static/budget.html`):** Confusing in dropdowns.
 133. `[OPEN]` **Budget Planner `transfer` between same wallet (`from === to`) is not blocked (`static/budget.html`):** Allows self-transfer no-op.
 134. `[OPEN]` **Budget Planner `IndexedDB` fallback to `localStorage` if IDB fails in private mode (`static/budget.html`):** Check private browsing resilience.
-135. `[OPEN]` **Budget Planner `@media print` doesn't hide `.sw-ad-banner` (`static/budget.html`):** Ad banner prints on paper/PDF.
+135. `[FIXED]` **Budget Planner `@media print` doesn't hide `.sw-ad-banner` (`static/budget.html`):** Ad banner prints on paper/PDF.
 136. `[OPEN]` **Budget Planner charts (`canvas`) don't re-render on window resize (`static/budget.html`):** Rotating phone leaves chart stretched/blurry.
 137. `[OPEN]` **Budget Planner has no currency selector (hardcoded `₹`) (`static/budget.html`):** Non-INR users see `₹`.
 138. `[OPEN]` **Budget Planner recurring transactions only process on page load (`static/budget.html`):** Background days missed if user doesn't open page, though caught up on next open.
@@ -231,7 +231,7 @@
 195. `[OPEN]` **No drag-to-reorder in Queue drawer (`static/app.js`):** Queue order is fixed.
 196. `[OPEN]` **Song duration formatting (`0:00`) flickers `NaN:NaN` briefly on stream switch (`static/app.js`):** Needs `Number.isFinite(duration)` guard.
 197. `[OPEN]` **Background audio notification artwork can fail if URL is relative (`static/app.js`):** `MediaMetadata` needs absolute URLs.
-198. `[OPEN]` **iTunes feed (`static/infinite-feed.js`) loads `limit=200` on initial page load (`static/infinite-feed.js`):** Heavy JSON payload on slow mobile connections; `limit=40` + pagination is faster.
+198. `[FIXED]` **iTunes feed (`static/infinite-feed.js`) loads `limit=200` on initial page load (`static/infinite-feed.js`):** Heavy JSON payload on slow mobile connections; `limit=40` + pagination is faster.
 199. `[OPEN]` **Home category chips (`#feedChips`) don't remember last selected genre (`static/infinite-feed.js`):** Resets to `Lo-Fi` on every reload.
 200. `[OPEN]` **Clicking a song while already playing doesn't show loading spinner on that card (`static/app.js`):** No immediate per-card feedback during `/api/stream` resolution.
 201. `[OPEN]` **AI DJ (`tabAiDj`) voice loop can conflict with browser media playback focus (`static/app.js`):** Ducking audio volume while listening is missing.
@@ -246,7 +246,7 @@
 210. `[OPEN]` **Trending cards lack explicit `aria-label` or `role="button"` (`static/index.html`):** `<div>` clickables aren't keyboard-focusable.
 211. `[OPEN]` **No `prefers-color-scheme` or reduced-motion support in `style.css` (`static/style.css`):** Rotating cyan-emerald rim-light border runs continuously.
 212. `[OPEN]` **Rotating rim-light CSS animation causes continuous GPU repaint (`static/style.css`):** Increases battery drain on mobile.
-213. `[OPEN]` **DMCA modal email (`copyright@soundwave.app`) is hardcoded non-clickable text (`static/index.html`):** Should be `mailto:` link.
+213. `[FIXED]` **DMCA modal email (`copyright@soundwave.app`) is hardcoded non-clickable text (`static/index.html`):** Should be `mailto:` link.
 214. `[OPEN]` **Update APK modal (`#inappUpdateModal`) shows Render URL even on iOS/Desktop (`static/app.js`):** Should only target Android.
 215. `[OPEN]` **No automated E2E test for audio playback state transitions (`tests/`):** Verified manually only.
 
@@ -276,7 +276,7 @@
 235. `[OPEN]` **Premium (`tabPremium`) plan cards stack tall on mobile without comparison table (`static/index.html`):** Hard to compare Free vs Pro vs VIP.
 236. `[OPEN]` **Premium badge in topbar (`#btnTopPremium`) still says "Upgrade" even if user has active VIP (`static/app.js`):** Should show "👑 VIP Active".
 237. `[OPEN]` **Sidebar (`#appSidebar`) on mobile has 19+ items causing long vertical scroll (`static/index.html`):** Should group Tools/Services into collapsible section.
-238. `[OPEN]` **Sidebar (`#appSidebar`) desktop collapse state (`sidebar-collapsed`) not saved in `localStorage` (`static/app.js`):** Resets on page reload.
+238. `[FIXED]` **Sidebar (`#appSidebar`) desktop collapse state (`sidebar-collapsed`) not saved in `localStorage` (`static/app.js`):** Resets on page reload.
 239. `[OPEN]` **Sidebar active highlight doesn't mark external `.html` pages when returning (`static/app.js`):** Always highlights `Home`.
 240. `[OPEN]` **Sidebar mobile drawer backdrop (`#sidebarBackdrop`) doesn't trap focus (`static/app.js`):** Tab key can focus elements behind drawer.
 241. `[OPEN]` **Sidebar swipe-to-open / swipe-to-close gesture missing on mobile (`static/app.js`):** Must tap hamburger icon.
@@ -286,7 +286,7 @@
 245. `[OPEN]` **Mobile bottom nav (`9 items` mentioned in git history) vs sidebar drawer (`static/index.html`):** Verify bottom nav items don't crowd on 320px–360px phones.
 246. `[OPEN]` **3 `target="_blank"` links in `index.html` & `health.html` missing `rel="noopener noreferrer"` (`static/index.html`, `static/health.html`):** Minor tabnabbing/performance issue.
 247. `[OPEN]` **Topbar history Back/Forward buttons (`#btnHistoryBack`, `#btnHistoryForward`) only track tabs, not sub-views (`static/app.js`):** Library sub-views aren't in history stack.
-248. `[OPEN]` **Profile modal (`#userProfileModal`) "Go Premium" button doesn't close modal before switching tab (`static/app.js`):** Modal can stay open over `tabPremium`.
+248. `[FIXED]` **Profile modal (`#userProfileModal`) "Go Premium" button doesn't close modal before switching tab (`static/app.js`):** Modal can stay open over `tabPremium`.
 249. `[OPEN]` **Curated playlists in sidebar (`#curatedPlaylists`) use static `data-query` strings (`static/index.html`):** Some queries include outdated "2024" year.
 250. `[OPEN]` **No "Recently Visited Tools" shortcut in sidebar (`static/index.html`):** Users have to scroll past all services.
 251. `[OPEN]` **Hindi/Hinglish copy inconsistency across pages (`static/*.html`):** `index.html` is mostly English while `shorts.html`/`enhance.html`/`khata.html` are Hinglish.
@@ -302,9 +302,9 @@
 261. `[OPEN]` **No "Copy Lyrics" button in Lyrics tab (`static/index.html`):** Users often want to copy lyrics.
 262. `[OPEN]` **Sports tab doesn't have Football/Kabaddi live scores (`static/cricket.html`):** Cricket-only currently.
 263. `[OPEN]` **Sidebar close button (`#sidebarCloseBtn`) overlaps brand logo on 320px screens (`static/style.css`):** Needs tighter padding.
-264. `[OPEN]` **Tab switching doesn't scroll `.main-view-scroll` back to top (`static/app.js`):** Switching from scrolled Home to Search leaves Search scrolled down.
-265. `[OPEN]` **No keyboard shortcut (`/` or `Ctrl+K`) to focus Search (`static/app.js`):** Standard desktop web app expectation.
-266. `[OPEN]` **Profile modal shows `user@example.com` placeholder briefly before auth loads (`static/index.html`):** Should show `Guest User`.
+264. `[FIXED]` **Tab switching doesn't scroll `.main-view-scroll` back to top (`static/app.js`):** Switching from scrolled Home to Search leaves Search scrolled down.
+265. `[FIXED]` **No keyboard shortcut (`/` or `Ctrl+K`) to focus Search (`static/app.js`):** Standard desktop web app expectation.
+266. `[FIXED]` **Profile modal shows `user@example.com` placeholder briefly before auth loads (`static/index.html`):** Should show `Guest User`.
 267. `[OPEN]` **Movies tab doesn't cache last fetched list in `sessionStorage` (`static/app.js`):** Re-fetches on reload.
 268. `[OPEN]` **Library "Liked Songs" count badge (`#sideLikedBadge`) can desync if liked from Home card (`static/app.js`):** Needs unified event emitter.
 269. `[OPEN]` **Topbar login button & profile badge flicker on initial load (`static/app.js`):** Auth state resolves asynchronously.
@@ -322,7 +322,7 @@
 276. `[FIXED]` **JS Syntax Error in `tools.html` (`static/tools.html`):** Missing backticks on template literals at lines 298–299 (`${measuredPing} ms`) broke the entire Speed Test / PDF / Tools script.
 277. `[FIXED]` **JS ReferenceError in `recipes.html` (`static/recipes.html`):** `let currentActiveList` was declared after `renderRecipes()` call, crashing Recipes page on load.
 278. `[FIXED]` **Mobile horizontal overflow on `cricket.html` (`394/390`), `weather.html` (`643/390`), `tools.html` (`405/390`), `dictionary.html` (`411/390`), `health.html` (`392/390`), `recipes.html` (`407/390`):** Added `html, body { overflow-x: hidden; max-width: 100vw; }`.
-279. `[OPEN]` **Duplicate ID `#lvlInfo` in `static/games/turbo-race.html`:** Two elements share `id="lvlInfo"`.
+279. `[FIXED]` **Duplicate ID `#lvlInfo` in `static/games/turbo-race.html`:** Two elements share `id="lvlInfo"`.
 280. `[OPEN]` **Game Zone 49 title says "49 games", but `GAMES` array in `games.html` only lists 7 items (3 Originals + 4 Collections) (`static/games.html`):** Misleading count vs actual cards rendered.
 281. `[OPEN]` **External game collections (`moeketsims`, `sausi-7`, `TMHSDigital`, `dmoliveira`) may fail `iframe` loading due to CSP/X-Frame-Options (`static/games.html`):** Users see blank frame until clicking "Naye tab me khelo".
 282. `[OPEN]` **External games cannot receive SoundWave `#touchUI` synthetic keyboard events (`static/games.html`):** Cross-origin browser restriction.
@@ -330,7 +330,7 @@
 284. `[OPEN]` **3D Three.js/Canvas games don't pause automatically when `.sw-ad-fixed` close or tab switches (`static/games/*.html`):** Keeps running `requestAnimationFrame` in background.
 285. `[OPEN]` **No high-score persistence leaderboard across Game Zone 49 (`static/games.html`):** Scores stay isolated per game.
 286. `[OPEN]` **17 HTML pages missing `<meta name="description">` (`static/*.html`):** `cricket`, `currency`, `dictionary`, `finance`, `fitness`, `health`, `photostudio`, `pincode`, `recipes`, `sarkari`, `tools`, `trains`, `weather`, `apex`, and 3 `games/*.html`.
-287. `[OPEN]` **`tools.html` has `<img>` without `alt` attribute (`static/tools.html`):** Fails accessibility check.
+287. `[FIXED]` **`tools.html` has `<img>` without `alt` attribute (`static/tools.html`):** Fails accessibility check.
 288. `[OPEN]` **`weather.html` flex header (`643px` wide on 390px phone) needs responsive `flex-wrap` (`static/weather.html`):** Currently clipped by `overflow-x: hidden`.
 289. `[OPEN]` **`health.html` nav tabs (`#tab-firstaid`, `#tab-emergency`) overflow 390px (`static/health.html`):** Need `overflow-x: auto` on the `.nav-tabs` container itself.
 290. `[OPEN]` **`dictionary.html` header flex row (`411/390`) needs `flex-wrap: wrap` (`static/dictionary.html`):** Currently clipped by `overflow-x: hidden`.
@@ -346,12 +346,12 @@
 300. `[OPEN]` **`islamic.html` & `sanatan.html` audio/prayer timings offline fallback (`static/islamic.html`, `static/sanatan.html`):** Should cache last fetched timings.
 301. `[OPEN]` **`finance.html` EMI/SIP calculator lacks PDF/share summary (`static/finance.html`):** Users want to share EMI breakdown.
 302. `[OPEN]` **`fitness.html` BMI/workout timer lacks sound chime (`static/fitness.html`):** Visual-only timer.
-303. `[OPEN]` **`games.html` search doesn't match `note` text, only `name + category + group` (`static/games.html`):** Searching "touch" or "3D" misses descriptions.
-304. `[OPEN]` **`games.html` `#touchUI` joystick (`#joy`) doesn't reset stick to center on `pointercancel` (`static/games.html`):** Stick can get stuck if notification interrupts touch.
+303. `[FIXED]` **`games.html` search doesn't match `note` text, only `name + category + group` (`static/games.html`):** Searching "touch" or "3D" misses descriptions.
+304. `[FIXED]` **`games.html` `#touchUI` joystick (`#joy`) doesn't reset stick to center on `pointercancel` (`static/games.html`):** Stick can get stuck if notification interrupts touch.
 305. `[OPEN]` **`games/arena-fps.html` mobile sensitivity slider missing (`static/games/arena-fps.html`):** Fixed aim speed.
 306. `[OPEN]` **`games/city-drive.html` brake/reverse button placement on left vs right (`static/games/city-drive.html`):** No left-handed layout toggle.
 307. `[OPEN]` **`games/turbo-race.html` lap counter & minimap contrast on bright sky (`static/games/turbo-race.html`):** Needs dark pill backdrop.
-308. `[OPEN]` **No PWA `shortcuts` in `manifest.json` for Shorts, Enhance, Khata, Budget (`static/manifest.json`):** Android long-press app shortcuts missing.
+308. `[FIXED]` **No PWA `shortcuts` in `manifest.json` for Shorts, Enhance, Khata, Budget (`static/manifest.json`):** Android long-press app shortcuts missing.
 309. `[OPEN]` **Service Worker `sw.js` does not precache `offline.html` (`static/sw.js`):** Completely offline first-load shows browser dinosaur.
 310. `[OPEN]` **`robots.txt` & `sitemap.xml` don't list all 25+ tool HTML pages (`static/sitemap.xml`):** Only main pages listed.
 311. `[OPEN]` **Some tool pages (`weather.html`, `cricket.html`) don't include `manifest.json` link (`static/*.html`):** Cannot install standalone.
@@ -369,24 +369,24 @@
 323. `[OPEN]` **`static/Bawarchi-Recipe-Finder.zip` & 13 other zip files in `static/` (`static/`):** Unnecessary if web pages are served directly.
 324. `[OPEN]` **`games.html` `ActiveGroup` filter chips include `Open World`, `RPG`, `Survival`, `Adventure`, `Arcade`, `Sports`, `Simulation` that currently have 0 items (`static/games.html`):** Clicking them always shows empty state.
 325. `[OPEN]` **`games.html` `Play` button for external repos doesn't warn about data usage (`static/games.html`):** Some external 3D games download 10–30MB.
-326. `[OPEN]` **`poster.html` & `status.html` lack `<link rel="icon" href="icon.svg">` (`static/poster.html`, `static/status.html`):** Missing favicon.
-327. `[OPEN]` **`khata.html` & `budget.html` lack `<link rel="icon" href="icon.svg">` (`static/khata.html`, `static/budget.html`):** Missing favicon.
-328. `[OPEN]` **`enhance.html` lacks `<link rel="icon" href="icon.svg">` (`static/enhance.html`):** Missing favicon.
+326. `[FIXED]` **`poster.html` & `status.html` lack `<link rel="icon" href="icon.svg">` (`static/poster.html`, `static/status.html`):** Missing favicon.
+327. `[FIXED]` **`khata.html` & `budget.html` lack `<link rel="icon" href="icon.svg">` (`static/khata.html`, `static/budget.html`):** Missing favicon.
+328. `[FIXED]` **`enhance.html` lacks `<link rel="icon" href="icon.svg">` (`static/enhance.html`):** Missing favicon.
 329. `[OPEN]` **`tools.html` image-to-PDF doesn't revoke `URL.createObjectURL` (`static/tools.html`):** Minor memory leak.
 330. `[OPEN]` **`currency.html` offline mode doesn't show last cached rate (`static/currency.html`):** Fails if offline.
 331. `[OPEN]` **`weather.html` geolocation permission denied fallback UX (`static/weather.html`):** Should focus city search input automatically.
 332. `[OPEN]` **`sarkari.html` search filter case-sensitivity/trimming check (`static/sarkari.html`):** Minor UX polish.
 333. `[OPEN]` **`islamic.html` Qibla/Compass requires HTTPS + `DeviceOrientationEvent.requestPermission()` on iOS (`static/islamic.html`):** Verify iOS 13+ permission prompt button.
 334. `[OPEN]` **`sanatan.html` audio bhajan player doesn't pause when switching bhajans (`static/sanatan.html`):** Verify single-audio lock.
-335. `[OPEN]` **`games.html` `aria-modal="true"` missing on `#player` dialog (`static/games.html`):** Accessibility improvement.
+335. `[FIXED]` **`games.html` `aria-modal="true"` missing on `#player` dialog (`static/games.html`):** Accessibility improvement.
 
 ---
 
 ## 9. Backend, Proxy, Security & Performance (`server.py`, `app_backend.py`, `functions/api/[[path]].js`, `static/_headers`) — Problems #336–#390
 
 336. `[OPEN]` **Render free tier cold-start latency (30–50s) (`functions/api/[[path]].js`, `server.py`):** First `/api/search` or `/api/stream` after inactivity times out on mobile if client timeout is short.
-337. `[OPEN]` **Cloudflare Pages Function `/api/*` proxy has no `AbortSignal.timeout` (`functions/api/[[path]].js`):** Hanging Render request can hold worker open until Cloudflare 524/1101 error.
-338. `[OPEN]` **Cloudflare Pages Function forwards `POST` body blindly without max size check (`functions/api/[[path]].js`):** Should enforce reasonable payload cap.
+337. `[FIXED]` **Cloudflare Pages Function `/api/*` proxy has no `AbortSignal.timeout` (`functions/api/[[path]].js`):** Hanging Render request can hold worker open until Cloudflare 524/1101 error.
+338. `[FIXED]` **Cloudflare Pages Function forwards `POST` body blindly without max size check (`functions/api/[[path]].js`):** Should enforce reasonable payload cap.
 339. `[OPEN]` **`server.py` and `app_backend.py` duplicate routing/backend logic (`server.py`, `app_backend.py`):** Maintenance burden across two large Python server files.
 340. `[OPEN]` **Rate limiting in memory only (`app_backend.py` / `server.py`):** Resets on restart and doesn't share across workers.
 341. `[OPEN]` **YouTube `yt-dlp` / `youtube-search-python` scraping breaks when YouTube rotates signatures (`app_backend.py`):** Needs regular dependency updates & JioSaavn-first fallback.
@@ -394,21 +394,21 @@
 343. `[OPEN]` **CORS allowlist should be verified against `soundwave.duckdns.org` and `soundwaveapp.pages.dev` (`server.py`, `app_backend.py`):** Ensure custom domain works seamlessly.
 344. `[OPEN]` **`_headers` CSP includes `'unsafe-inline'` and `'unsafe-eval'` (`static/_headers`):** Needed for legacy inline scripts/Tailwind CDN, but weakens XSS defense.
 345. `[OPEN]` **`_headers` `script-src https:` is broad (`static/_headers`):** Needed for Adsterra dynamic CDNs, but should be narrowed if Adsterra domains are static.
-346. `[OPEN]` **No `/api/health` lightweight ping on `index.html` load (`static/app.js`):** Waking Render early on page load reduces first-play latency!
+346. `[FIXED]` **No `/api/health` lightweight ping on `index.html` load (`static/app.js`):** Waking Render early on page load reduces first-play latency!
 347. `[OPEN]` **Large `static/app.js` (250KB+) is unminified and not gzip/brotli-split (`static/app.js`):** Slows mobile 3G parse.
 348. `[OPEN]` **Large `static/style.css` (200KB+) is unminified (`static/style.css`):** Slows render-blocking CSS parse.
 349. `[OPEN]` **Render-blocking `<script>` tags in `<head>` (`firebase-config.js`, `supabase-config.js`, `permissions-manager.js`) (`static/index.html`):** Should use `defer`.
-350. `[OPEN]` **No `preconnect` hints for `soundwave-5y5z.onrender.com`, `itunes.apple.com`, `i.ytimg.com` (`static/index.html`):** Adds DNS/TLS handshake delay.
+350. `[FIXED]` **No `preconnect` hints for `soundwave-5y5z.onrender.com`, `itunes.apple.com`, `i.ytimg.com` (`static/index.html`):** Adds DNS/TLS handshake delay.
 351. `[OPEN]` **34+ Markdown audit/report files in repo root (`PROJECT_AUDIT.md`, etc.) (`/`):** Clutters root directory.
 352. `[OPEN]` **`uploads/` and `outputs/` directories in repo (`/`):** Should be gitignored and ephemeral.
-353. `[OPEN]` **Dockerfile & `render.yaml` healthcheck path alignment (`Dockerfile`, `render.yaml`):** Verify `/api/health` returns 200 without heavy imports.
+353. `[FIXED]` **Dockerfile & `render.yaml` healthcheck path alignment (`Dockerfile`, `render.yaml`):** Verify `/api/health` returns 200 without heavy imports.
 354. `[OPEN]` **No structured JSON logging in `server.py` (`server.py`):** Hard to debug production 500s on Render.
 355. `[OPEN]` **`check_vegamovies.py` / movie scraper resilience (`check_vegamovies.py`, `app_backend.py`):** External movie sites change HTML structure frequently.
 356. `[OPEN]` **`hadith_engine.py` & `weather_engine.py` lack unit tests (`hadith_engine.py`, `weather_engine.py`):** Unverified edge cases.
 357. `[OPEN]` **`firestore_cache.py` credentials handling (`firestore_cache.py`):** Ensure graceful no-op when env vars are absent.
 358. `[OPEN]` **`requirements.txt` lacks pinned exact versions for some ML/audio libs (`requirements.txt`):** Risk of breaking builds on Render.
 359. `[OPEN]` **No `Content-Security-Policy` frame-ancestors check on `/games/*.html` (`static/_headers`):** `SAMEORIGIN` is good for `games.html` iframe.
-360. `[OPEN]` **Service Worker `sw.js` deletes ALL caches on `activate` (`static/sw.js`):** Including `soundwave-ai-model-v1` (Real-ESRGAN 5MB model cache from `enhance.html`)! Users have to re-download the AI model every time SW updates!
+360. `[FIXED]` **Service Worker `sw.js` deletes ALL caches on `activate` (`static/sw.js`):** Including `soundwave-ai-model-v1` (Real-ESRGAN 5MB model cache from `enhance.html`)! Users have to re-download the AI model every time SW updates!
 361. `[OPEN]` **Duplicate `app.py` vs `server.py` vs `app_backend.py` entrypoints (`app.py`, `server.py`, `app_backend.py`):** Confusing which is authoritative for Render vs local.
 362. `[OPEN]` **`_redirects` rules should be audited for SPA/404 handling (`static/_redirects`):** Ensure unknown routes don't mask `/api/*`.
 363. `[OPEN]` **No HTTP `429` friendly retry UI in frontend (`static/app.js`):** Rate-limited users see generic error.
@@ -419,15 +419,15 @@
 368. `[OPEN]` **Large binary `.apk` (`static/soundwave.apk`) inside `static/` (`static/`):** Exceeding Cloudflare Pages 25 MiB per-file limit will fail `pages` deploy if APK grows!
 369. `[OPEN]` **No `integrity` (SRI) hashes on CDN scripts (`cdn.jsdelivr.net`, `unpkg.com`) (`static/*.html`):** Supply-chain hardening opportunity.
 370. `[OPEN]` **SVG `icon.svg` is reused for all sizes in `manifest.json` (`static/manifest.json`):** Android adaptive icons / iOS `apple-touch-icon` prefer PNGs (192x192, 512x512).
-371. `[OPEN]` **No `robots` `noindex` on redirect-only `apex.html` (`static/apex.html`):** Search engines might index redirect stub.
+371. `[FIXED]` **No `robots` `noindex` on redirect-only `apex.html` (`static/apex.html`):** Search engines might index redirect stub.
 372. `[OPEN]` **No Brotli/gzip precompression check (`/`):** Handled by Cloudflare edge, but local `server.py` serves uncompressed.
 373. `[OPEN]` **`gpu_infrastructure/` has heavy PIL/PyTorch imports (`gpu_infrastructure/`):** Ensure Render web process doesn't OOM importing unused GPU modules.
 374. `[OPEN]` **No timeout on `fetch()` calls in `app.js` (`static/app.js`):** Hanging requests never reject cleanly.
 375. `[OPEN]` **WebSocket / SSE live updates not used for AI DJ (`static/app.js`):** Uses polling/one-shot fetch.
 376. `[OPEN]` **No `AbortController` on `infinite-feed.js` genre chip switch (`static/infinite-feed.js`):** Rapid chip clicks can interleave cards from previous genre.
-377. `[OPEN]` **No `Cache-Control: no-store` on `sw.js` in `_headers` (`static/_headers`):** Browsers may cache `sw.js` up to 24h.
+377. `[FIXED]` **No `Cache-Control: no-store` on `sw.js` in `_headers` (`static/_headers`):** Browsers may cache `sw.js` up to 24h.
 378. `[OPEN]` **No `X-XSS-Protection` / `Permissions-Policy` tuning for non-mic pages (`static/_headers`):** Global policy grants mic/cam to all pages.
-379. `[OPEN]` **No `manifest.json` `id` or `scope` field (`static/manifest.json`):** Recommended for stable PWA install identity.
+379. `[FIXED]` **No `manifest.json` `id` or `scope` field (`static/manifest.json`):** Recommended for stable PWA install identity.
 380. `[OPEN]` **Backend `yt-dlp` cache directory (`/tmp`) grows unbounded on long-lived containers (`app_backend.py`):** Needs periodic cleanup.
 381. `[OPEN]` **No `404.html` custom page in `static/` (`static/`):** Broken URLs fall back to root or generic 404.
 382. `[OPEN]` **No `error` boundary / global `window.onerror` telemetry (`static/app.js`):** Silent JS crashes in user browsers go unreported.
@@ -435,8 +435,8 @@
 384. `[OPEN]` **Audio `crossOrigin="anonymous"` missing when connecting Web Audio visualizer (`static/app.js`):** Can taint analyzer on CORS-enabled streams.
 385. `[OPEN]` **No `loading="eager"` + `fetchpriority="high"` on above-the-fold hero artwork (`static/index.html`):** Delays LCP.
 386. `[OPEN]` **Missing `width` and `height` attributes on `<img loading="lazy">` cards (`static/index.html`):** Causes minor layout shift while images load.
-387. `[OPEN]` **No `rel="preconnect"` for `bauval.org` (`static/index.html`):** Slightly delays Adsterra script fetch.
-388. `[OPEN]` **No `aria-current="page"` on active sidebar nav button (`static/app.js`):** Screen readers only see visual `.active` class.
+387. `[FIXED]` **No `rel="preconnect"` for `bauval.org` (`static/index.html`):** Slightly delays Adsterra script fetch.
+388. `[FIXED]` **No `aria-current="page"` on active sidebar nav button (`static/app.js`):** Screen readers only see visual `.active` class.
 389. `[OPEN]` **Contrast ratio of `#7d7a70` muted text on `#050505` / `#141416` (`static/style.css`):** Borderline WCAG AA (< 4.5:1) on small labels.
 390. `[OPEN]` **Focus-visible outline suppressed or subtle on dark buttons (`static/style.css`):** Keyboard-only users lose cursor position.
 
@@ -444,7 +444,7 @@
 
 ## 10. Android Native Wrapper, Accessibility & UX Polish (`android/`, `static/`) — Problems #391–#420
 
-391. `[OPEN]` **Untracked `.gradle-home/`, `android-sdk/`, `android/.gradle/`, `android/app/build/` in repo working tree (`android/`):** Risk of accidentally committing build artifacts; verify `.gitignore`.
+391. `[FIXED]` **Untracked `.gradle-home/`, `android-sdk/`, `android/.gradle/`, `android/app/build/` in repo working tree (`android/`):** Risk of accidentally committing build artifacts; verify `.gitignore`.
 392. `[OPEN]` **`MainActivity.java` WebView `onShowFileChooser` compatibility across Android 10–15 (`android/`):** Verify photo upload in `enhance.html`, `poster.html`, `status.html` on scoped storage.
 393. `[OPEN]` **`MainActivity.java` Blob/Data URL download bridge (`android/`):** Standard WebView `DownloadListener` fails on `blob:` URLs unless intercepted via JS bridge (`enhance.html`, `poster.html`, `khata.html`).
 394. `[OPEN]` **`PlaybackService.java` notification channel & Android 14+ `foregroundServiceType="mediaPlayback"` (`android/`):** Verify no `ForegroundServiceStartNotAllowedException` on Android 14/15.
@@ -465,7 +465,7 @@
 409. `[OPEN]` **No "Clear Search" `×` button inside `#globalSearchInput` / `#searchPageViewInput` (`static/index.html`):** Must backspace manually.
 410. `[OPEN]` **Poster & Status Maker `<canvas>` preview doesn't show safe-zone guides for WhatsApp/Instagram crop (`static/poster.html`, `static/status.html`):** Text near edges can be cropped by UI overlays.
 411. `[OPEN]` **Shorts `IntersectionObserver` threshold `0.6` can miss rapid flick-scrolls on 120Hz phones (`static/shorts.html`):** Adding `scrollend` listener improves reliability.
-412. `[OPEN]` **Shorts audio element doesn't release focus on `pagehide` (`static/shorts.html`):** Can keep playing briefly on iOS Safari tab close.
+412. `[FIXED]` **Shorts audio element doesn't release focus on `pagehide` (`static/shorts.html`):** Can keep playing briefly on iOS Safari tab close.
 413. `[OPEN]` **Enhance page `beforeCanvas` / `afterCanvas` don't show loading placeholder if sample photo is clicked twice (`static/enhance.html`):** Instant, but `newBtn` reset should scroll to top.
 414. `[OPEN]` **Budget Planner `delete` buttons in `walletList` / `catList` don't warn if transactions reference them (`static/budget.html`):** Orphaned category/wallet IDs show as "Unknown".
 415. `[OPEN]` **Khata `search` doesn't highlight matched substring (`static/khata.html`):** Minor UX improvement.

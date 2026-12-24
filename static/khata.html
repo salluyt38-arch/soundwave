@@ -8,11 +8,12 @@
 <meta name="description" content="KhataBook jaisa digital khata — graahak ka udhaar, payment aur baaki hisaab, bol kar entry ke saath.">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="https://soundwaveapp.pages.dev/khata.html">
+<link rel="icon" href="icon.svg">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 :root{--bg:#0b0f14;--card:#151c26;--card2:#1b2432;--line:#263143;--text:#f2f5f9;--muted:#9fb0c3;--green:#22c55e;--red:#f87171;--accent:#f59e0b;--blue:#38bdf8}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
-.wrap{max-width:640px;margin:0 auto;padding:14px 14px 96px}
+.wrap{max-width:640px;margin:0 auto;padding:14px 14px 128px}
 header{display:flex;align-items:center;gap:12px;padding:8px 0 14px}
 .back{color:var(--text);text-decoration:none;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:9px 13px;font-size:15px}
 h1{font-size:22px} .sub{color:var(--muted);font-size:13px;margin-top:2px}
@@ -329,7 +330,8 @@ $("whatsappBtn").onclick=()=>{
   const num=(c.mobile||"").replace(/\D/g,"");
   const url=num?`https://wa.me/91${num.slice(-10)}?text=${encodeURIComponent(msg)}`
                :`https://wa.me/?text=${encodeURIComponent(msg)}`;
-  window.open(url,"_blank");
+  const win=window.open(url,"_blank");
+  if(!win)location.href=url;
 };
 function downloadCSV(rows,filename){
   const csv=rows.map(r=>r.map(v=>`"${String(v??"").replace(/"/g,'""')}"`).join(",")).join("\n");

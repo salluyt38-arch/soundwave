@@ -1,0 +1,15 @@
+.git
+.github
+.gradle-home
+.netlify
+android
+android-sdk
+outputs
+uploads
+static/video_cache
+static/*.zip
+static/style.css.backup_*
+__pycache__
+*.pyc
+*.log
+*.md

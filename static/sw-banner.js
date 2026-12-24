@@ -23,6 +23,7 @@
   }
 
   if (isPremiumUser()) return;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
   if (window.__swAdsterraBanner) return;
   window.__swAdsterraBanner = true;
 
@@ -39,7 +40,7 @@
     '.sw-ad-fixed{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9999;width:min(280px,calc(100vw - 24px));max-width:280px;margin:0;background:rgba(10,10,14,.94);border:1px solid rgba(255,255,255,.18);border-radius:12px;color:#fff}' +
     '.sw-ad-fixed.sw-ad-ready{display:block}' +
     '.sw-ad-fixed .sw-ad-box{min-height:120px}' +
-    '.sw-ad-close{position:absolute;top:2px;right:6px;background:none;border:none;color:inherit;font-size:16px;line-height:1;cursor:pointer;opacity:.75;padding:4px;z-index:2}';
+    '.sw-ad-close{position:absolute;top:2px;right:4px;min-width:36px;min-height:36px;display:flex;align-items:center;justify-content:center;background:none;border:none;color:inherit;font-size:18px;line-height:1;cursor:pointer;opacity:.8;padding:4px;z-index:2}';
   document.head.appendChild(style);
 
   function hasVisibleFill(box) {
@@ -87,6 +88,7 @@
     box.className = 'sw-ad-box';
     var s = document.createElement('script');
     s.async = true;
+    s.referrerPolicy = 'strict-origin-when-cross-origin';
     s.setAttribute('fetchpriority', 'high');
     s.setAttribute('data-cfasync', 'false');
     s.src = SCRIPT_SRC;
