@@ -12,6 +12,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
   <style>
+    html, body { overflow-x: hidden; max-width: 100vw; }
     body {
       background-color: #0c0a14;
       color: #f3f4f6;
@@ -295,8 +296,8 @@
         if (Math.abs(targetSpeed - cur) < 0.3) {
           clearInterval(interval);
           document.getElementById('speedDisplay').innerText = targetSpeed.toFixed(1);
-          document.getElementById('pingDisplay').innerText = ${measuredPing} ms;
-          document.getElementById('jitterDisplay').innerText = ${Math.max(1, Math.round(measuredPing * 0.15))} ms;
+          document.getElementById('pingDisplay').innerText = `${measuredPing} ms`;
+          document.getElementById('jitterDisplay').innerText = `${Math.max(1, Math.round(measuredPing * 0.15))} ms`;
           document.getElementById('qualityDisplay').innerText = (measuredPing < 30) ? 'Ultra 5G Speed' : 'Good 4G Speed';
           btn.disabled = false;
           btn.innerText = '🔄 Run Test Again';
@@ -361,8 +362,13 @@
         b.classList.remove('bg-pink-600', 'text-white');
         b.classList.add('bg-[#140b20]', 'text-slate-300');
       });
-      event.target.classList.add('bg-pink-600', 'text-white');
-      event.target.classList.remove('bg-[#140b20]', 'text-slate-300');
+      const activeBtn = (typeof event !== 'undefined' && event && event.target)
+        ? event.target
+        : document.querySelector(`.story-btn[onclick*="'${key}'"]`);
+      if (activeBtn) {
+        activeBtn.classList.add('bg-pink-600', 'text-white');
+        activeBtn.classList.remove('bg-[#140b20]', 'text-slate-300');
+      }
 
       const s = stories[key];
       document.getElementById('storyReader').innerHTML = `

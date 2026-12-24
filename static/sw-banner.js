@@ -1,8 +1,7 @@
-/* SoundWave Adsterra small banner - har page par, free users only.
+/* SoundWave Adsterra chhota lamba (compact vertical) banner — har page par, free users only.
    Premium/VIP users ko ad bilkul nahi dikhta (script load hi nahi hota).
-   Ek hi Native Banner unit hai, isliye ek page par ek chhota banner;
-   homepage par wahi banner har tab (Home/Search/Video/Library/...) me
-   active tab ke neeche aa jata hai. Koi popunder nahi hai. */
+   Popunder bilkul nahi hai.
+   Jab tak Adsterra container me visible ad fill na ho, ADVERTISEMENT label + khaali jagah nahi dikhti. */
 (function () {
   'use strict';
   var CONTAINER_ID = 'container-017dd5d2a1e1720a279b74ead0093fba';
@@ -29,16 +28,54 @@
 
   var style = document.createElement('style');
   style.textContent =
-    '.sw-ad-banner{max-width:468px;margin:24px auto 110px;padding:6px 10px 10px;text-align:center}' +
-    '.sw-ad-banner .sw-ad-label{display:block;font:600 10px/1.4 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;opacity:.55;margin-bottom:4px}' +
-    '.sw-ad-banner>div{min-height:50px}' +
-    '.sw-ad-slide{position:relative;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;display:flex;align-items:center;justify-content:center;background:#0a0a0a}' +
-    '.sw-ad-slide .sw-ad-banner{width:calc(100% - 32px);max-width:420px;margin:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:18px;color:#fff}' +
-    '.sw-ad-fixed{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9999;width:min(320px,calc(100vw - 24px));margin:0;background:rgba(10,10,14,.92);border:1px solid rgba(255,255,255,.18);border-radius:12px;color:#fff}' +
-    '.sw-ad-close{position:absolute;top:2px;right:6px;background:none;border:none;color:inherit;font-size:16px;line-height:1;cursor:pointer;opacity:.7;padding:4px}';
+    '.sw-ad-banner{display:none;width:min(300px,calc(100vw - 32px));max-width:300px;margin:18px auto 96px;padding:8px 10px 12px;text-align:center;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.1);box-sizing:border-box;overflow:hidden}' +
+    '.sw-ad-banner.sw-ad-ready{display:block}' +
+    '.sw-ad-banner .sw-ad-label{display:block;font:600 10px/1.4 system-ui,sans-serif;letter-spacing:.18em;text-transform:uppercase;opacity:.6;margin-bottom:6px}' +
+    '.sw-ad-banner .sw-ad-box{width:100%;min-height:220px;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden}' +
+    '.sw-ad-banner .sw-ad-box iframe,.sw-ad-banner .sw-ad-box img{max-width:100%!important}' +
+    '.sw-ad-slide{display:none;position:relative;height:100dvh;scroll-snap-align:start;scroll-snap-stop:always;align-items:center;justify-content:center;background:#0a0a0a}' +
+    '.sw-ad-slide.sw-ad-ready{display:flex}' +
+    '.sw-ad-slide .sw-ad-banner{display:block;width:min(300px,calc(100vw - 32px));max-width:300px;min-height:260px;margin:0;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);border-radius:18px;color:#fff}' +
+    '.sw-ad-fixed{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:9999;width:min(280px,calc(100vw - 24px));max-width:280px;margin:0;background:rgba(10,10,14,.94);border:1px solid rgba(255,255,255,.18);border-radius:12px;color:#fff}' +
+    '.sw-ad-fixed.sw-ad-ready{display:block}' +
+    '.sw-ad-fixed .sw-ad-box{min-height:120px}' +
+    '.sw-ad-close{position:absolute;top:2px;right:6px;background:none;border:none;color:inherit;font-size:16px;line-height:1;cursor:pointer;opacity:.75;padding:4px;z-index:2}';
   document.head.appendChild(style);
 
-  function makeBanner(extraClass) {
+  function hasVisibleFill(box) {
+    if (!box) return false;
+    if (box.querySelector('iframe, img, a, ins, div')) {
+      var rect = box.getBoundingClientRect();
+      if (rect.height >= 24 || box.innerHTML.replace(/<script[\s\S]*?<\/script>/gi, '').trim().length > 0) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function watchFill(box, targetEl) {
+    function check() {
+      if (hasVisibleFill(box)) {
+        targetEl.classList.add('sw-ad-ready');
+        return true;
+      }
+      return false;
+    }
+    if (check()) return;
+    if (window.MutationObserver) {
+      var obs = new MutationObserver(function () {
+        if (check()) obs.disconnect();
+      });
+      obs.observe(box, { childList: true, subtree: true, attributes: true });
+    }
+    var n = 0;
+    var iv = setInterval(function () {
+      n++;
+      if (check() || n > 60) clearInterval(iv);
+    }, 500);
+  }
+
+  function makeBanner(extraClass, revealTarget) {
     var wrap = document.createElement('section');
     wrap.className = 'sw-ad-banner' + (extraClass ? ' ' + extraClass : '');
     wrap.setAttribute('aria-label', 'Advertisement');
@@ -47,6 +84,7 @@
     label.textContent = 'Advertisement';
     var box = document.createElement('div');
     box.id = CONTAINER_ID;
+    box.className = 'sw-ad-box';
     var s = document.createElement('script');
     s.async = true;
     s.setAttribute('fetchpriority', 'high');
@@ -55,12 +93,14 @@
     wrap.appendChild(label);
     wrap.appendChild(box);
     wrap.appendChild(s);
+    watchFill(box, revealTarget || wrap);
     return wrap;
   }
 
   var path = window.location.pathname || '';
 
-  /* Shorts/Reels feed: feed ke andar ek ad slide (3rd short ke baad) */
+  /* Shorts/Reels feed: feed ke andar ek compact lamba ad slide (3rd short ke baad),
+     sirf tab dikhta hai jab Adsterra content fill kare. */
   if (/shorts\.html$/.test(path)) {
     var feed = document.getElementById('feed');
     if (!feed) return;
@@ -73,7 +113,7 @@
         if (document.getElementById(CONTAINER_ID)) return;
         var slide = document.createElement('div');
         slide.className = 'sw-ad-slide';
-        slide.appendChild(makeBanner(''));
+        slide.appendChild(makeBanner('', slide));
         var ref = cards[Math.min(2, cards.length - 1)];
         feed.insertBefore(slide, ref.nextSibling);
       } else if (tries > 40) {
@@ -83,36 +123,15 @@
     return;
   }
 
-  /* Homepage: pehle se laga home banner hi har tab me ghumta hai */
-  var panels = document.querySelectorAll('.tab-panel');
-  var existing = document.getElementById('adsterraHomeBottom');
-  if (panels.length && existing) {
-    existing.classList.add('sw-ad-banner');
-    existing.style.maxWidth = '468px';
-    var slots = {};
-    panels.forEach(function (panel) {
-      var slot = document.createElement('div');
-      slot.className = 'sw-ad-slot';
-      panel.appendChild(slot);
-      slots[panel.id] = slot;
-    });
-    function placeInActive() {
-      var active = document.querySelector('.tab-panel.active');
-      if (!active || !slots[active.id]) return;
-      if (existing.parentNode !== slots[active.id]) {
-        slots[active.id].appendChild(existing);
-      }
+  /* Homepage: main-view-scroll ke neeche ek hi compact lamba banner (DOM move nahi hota,
+     isliye tab switch karne par ad iframe kabhi break nahi hota). */
+  var mainScroll = document.querySelector('.main-view-scroll');
+  if (mainScroll) {
+    var oldSlot = document.getElementById('adsterraHomeBottom');
+    if (oldSlot) oldSlot.remove();
+    if (!document.getElementById(CONTAINER_ID)) {
+      mainScroll.appendChild(makeBanner(''));
     }
-    placeInActive();
-    if (window.MutationObserver) {
-      var obs = new MutationObserver(placeInActive);
-      panels.forEach(function (panel) {
-        obs.observe(panel, { attributes: true, attributeFilter: ['class'] });
-      });
-    }
-    document.addEventListener('click', function () {
-      setTimeout(placeInActive, 50);
-    }, true);
     return;
   }
 
@@ -130,8 +149,8 @@
     return;
   }
 
-  /* Baaki saare pages (services, tools, enhance, poster, khata, ...):
-     page ke neeche chhota in-flow banner */
+  /* Baaki saare pages (services, tools, enhance, poster, khata, budget, games, ...):
+     page ke neeche chhota lamba in-flow banner */
   if (document.getElementById(CONTAINER_ID)) return;
   document.body.appendChild(makeBanner(''));
 })();

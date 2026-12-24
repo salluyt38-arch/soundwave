@@ -295,7 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
         { id: 'BddP6PYo2gs', title: 'Kesariya', channel: 'Arijit Singh, Pritam', duration: '4:28', thumbnail: 'https://i.ytimg.com/vi/BddP6PYo2gs/hqdefault.jpg' },
         { id: '34Na4j8AVgA', title: 'Starboy', channel: 'The Weeknd, Daft Punk', duration: '3:50', thumbnail: 'https://i.ytimg.com/vi/34Na4j8AVgA/hqdefault.jpg' },
         { id: 'sY45iA7PFS8', title: 'BANGER', channel: 'Badshah x Sharvi x Hiten', duration: '2:53', thumbnail: 'https://i.ytimg.com/vi/sY45iA7PFS8/hqdefault.jpg' },
-        { id: 'vvN4bA_g3eI', title: 'Softly', channel: 'Karan Aujla, Ikky', duration: '2:36', thumbnail: 'https://i.ytimg.com/vi/vvN4bA_g3eI/hqdefault.jpg' },
+        { id: 'vvN4bA_g3eI', title: 'Softly', channel: 'Karan Aujla, Ikky', duration: '2:36', thumbnail: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400' },
         { id: 'eVli-tstM5E', title: 'Espresso', channel: 'Sabrina Carpenter', duration: '2:55', thumbnail: 'https://i.ytimg.com/vi/eVli-tstM5E/hqdefault.jpg' },
         { id: 'cWMxCE2HTag', title: 'Apna Bana Le', channel: 'Arijit Singh, Sachin-Jigar', duration: '4:21', thumbnail: 'https://i.ytimg.com/vi/cWMxCE2HTag/hqdefault.jpg' }
     ];
@@ -355,9 +355,10 @@ document.addEventListener('DOMContentLoaded', () => {
     let activeTabName = 'home';
     function switchTab(tabName, addToHistory = true) {
         // Normalize aliases to canonical tab names
+        const isSportsNav = (tabName === 'sports');
         if (tabName === 'music') tabName = 'home';
         if (tabName === 'videos') tabName = 'video';
-        if (tabName === 'sports') tabName = 'video';
+        if (isSportsNav) tabName = 'video';
         activeTabName = tabName;
         const tabs = {
             home:     { panel: tabHome,     sideLink: sideNavHome },
@@ -407,11 +408,20 @@ document.addEventListener('DOMContentLoaded', () => {
             }, 100);
         }
 
-        // Auto-load trending videos when opening video tab for first time
+        // Auto-load trending videos (or Sports when Sports nav is clicked)
         if (tabName === 'video') {
-            const grid = document.getElementById('ytVideosGrid');
-            if (grid && grid.children && grid.children.length === 0) {
-                loadYouTubeVideos('Trending Music Videos 2024');
+            if (isSportsNav) {
+                const sportsChip = document.querySelector('#tabVideo .yt-chip[data-q*="Sports"]');
+                if (sportsChip) {
+                    sportsChip.click();
+                } else {
+                    loadYouTubeVideos('Live Sports Cricket Football Highlights 4K');
+                }
+            } else {
+                const grid = document.getElementById('ytVideosGrid');
+                if (grid && grid.children && grid.children.length === 0) {
+                    loadYouTubeVideos('Trending Music Videos 2024');
+                }
             }
         }
 
@@ -431,6 +441,8 @@ document.addEventListener('DOMContentLoaded', () => {
         if (sideNavSearch) sideNavSearch.addEventListener('click', () => switchTab('search'));
         if (sideNavVideo) sideNavVideo.addEventListener('click', () => switchTab('video'));
         if (sideNavMovies) sideNavMovies.addEventListener('click', () => switchTab('movies'));
+        const sideNavSportsEl = document.getElementById('sideNavSports');
+        if (sideNavSportsEl) sideNavSportsEl.addEventListener('click', () => switchTab('sports'));
         if (sideNavAppStore) sideNavAppStore.addEventListener('click', () => switchTab('appstore'));
         if (sideNavLibrary) sideNavLibrary.addEventListener('click', () => switchTab('library'));
         if (sideNavPremium) sideNavPremium.addEventListener('click', () => switchTab('premium'));
@@ -897,21 +909,27 @@ document.addEventListener('DOMContentLoaded', () => {
         const APK_DOWNLOAD_URL = 'https://soundwave-5y5z.onrender.com/download/soundwave.apk';
 
         function copyTextToClipboard(text) {
-            try {
-                if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(text);
-                } else {
+            const legacyCopy = () => {
+                try {
                     const ta = document.createElement('textarea');
                     ta.value = text;
                     ta.style.position = 'fixed';
                     ta.style.left = '-9999px';
+                    ta.style.opacity = '0';
                     document.body.appendChild(ta);
                     ta.focus();
                     ta.select();
                     document.execCommand('copy');
                     ta.remove();
+                } catch (e) {}
+            };
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).catch(legacyCopy);
+                } else {
+                    legacyCopy();
                 }
-            } catch(e) {}
+            } catch (e) { legacyCopy(); }
         }
 
         function triggerInAppDownload() {
@@ -2342,11 +2360,28 @@ document.addEventListener('DOMContentLoaded', () => {
         btnYtOpenApp.onclick = (e) => {
             e.preventDefault();
             const shareUrl = window.location.origin + '?v=' + encodeURIComponent(videoId);
-            navigator.clipboard.writeText(shareUrl).then(() => {
-                showToast('Video link copied to clipboard!');
-            }).catch(() => {
-                showToast('Link ready to share!');
-            });
+            const fallback = () => {
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = shareUrl;
+                    ta.style.position = 'fixed';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    ta.remove();
+                    showToast('Video link copied to clipboard!');
+                } catch (_) {
+                    showToast('Link ready to share!');
+                }
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(shareUrl).then(() => {
+                    showToast('Video link copied to clipboard!');
+                }).catch(fallback);
+            } else {
+                fallback();
+            }
         };
         }
 
@@ -5844,7 +5879,7 @@ document.addEventListener('DOMContentLoaded', () => {
                     desc: 'High energy bangers & workout motivation',
                     tracks: [
                         { id: 'sY45iA7PFS8', title: 'BANGER', channel: 'Badshah x Sharvi x Hiten', thumbnail: 'https://i.ytimg.com/vi/sY45iA7PFS8/hqdefault.jpg', duration: '2:53' },
-                        { id: 'vvN4bA_g3eI', title: 'Softly', channel: 'Karan Aujla, Ikky', thumbnail: 'https://i.ytimg.com/vi/vvN4bA_g3eI/hqdefault.jpg', duration: '2:36' },
+                        { id: 'vvN4bA_g3eI', title: 'Softly', channel: 'Karan Aujla, Ikky', thumbnail: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400', duration: '2:36' },
                         { id: 'PgKjt5Aygps', title: 'Chalre Chalre Waal', channel: 'ISAR MUSIC & Sufi Irfan', thumbnail: 'https://i.ytimg.com/vi/PgKjt5Aygps/hqdefault.jpg', duration: '4:28' },
                         { id: 'xvT1jH8B9AM', title: 'Kalyani', channel: 'Shreya Ghoshal, ARJN', thumbnail: 'https://i.ytimg.com/vi/xvT1jH8B9AM/hqdefault.jpg', duration: '4:48' }
                     ]

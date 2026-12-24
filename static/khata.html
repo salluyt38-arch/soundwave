@@ -270,7 +270,7 @@ $("saveCustomer").onclick=()=>{
   const name=$("newName").value.trim();
   if(!name){toast("Pehle graahak ka naam likho");$("newName").focus();return;}
   const mobile=$("newMobile").value.replace(/\D/g,"").slice(-10);
-  const opening=parseFloat($("newOpening").value)||0;
+  const opening=Math.max(0,parseFloat($("newOpening").value)||0);
   const c={id:uid(),name,mobile,created:Date.now(),entries:[]};
   if(opening>0)c.entries.push({id:uid(),type:$("newOpeningType").value,amount:opening,note:"Purana hisaab",date:Date.now()});
   db.customers.push(c); save();
@@ -280,7 +280,7 @@ $("saveCustomer").onclick=()=>{
 $("saveEntry").onclick=()=>{
   const c=current(); if(!c)return;
   const amount=parseFloat($("entryAmount").value);
-  if(!amount||amount<=0){toast("Pehle rakam likho");$("entryAmount").focus();return;}
+  if(!Number.isFinite(amount)||amount<=0){toast("Sahi rakam likho (0 se zyada)");$("entryAmount").focus();return;}
   c.entries.push({id:uid(),type:entryType,amount,note:$("entryNote").value.trim(),date:Date.now()});
   save(); $("entryAmount").value="";$("entryNote").value="";
   renderDetail(); renderList();

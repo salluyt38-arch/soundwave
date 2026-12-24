@@ -80,7 +80,7 @@
 
   <button class="btn" id="aiBtn" style="display:none">🤖 AI HD Karo</button>
   <p class="note" id="aiNote" style="display:none;margin-top:8px">Pehli baar AI model download hoga (~2.4–4.9 MB), phir phone me hi chalega. Photo bahar nahi jati.</p>
-  <a class="btn" id="aiDlBtn" style="display:none" download="soundwave-ai-hd.jpg" target="_blank" rel="noopener">⬇️ AI HD Download</a>
+  <a class="btn" id="aiDlBtn" style="display:none" download="soundwave-ai-hd.jpg">⬇️ AI HD Download</a>
   <button class="btn secondary" id="shareBtn" style="display:none">📤 Share / Save karo</button>
   <img id="resultImg" alt="AI HD photo" style="display:none;width:100%;border-radius:16px;margin-top:12px">
   <p class="dlhint" id="dlHint">Agar download shuru na ho to photo khulne par uspar <b>long-press karke "Save image"</b> dabao, ya upar wala Share button use karo.</p>
@@ -142,8 +142,8 @@ async function loadFile(f){
   throw new Error('no bitmap');
  }catch(e){
   var url=URL.createObjectURL(f),i=new Image();
-  i.onload=function(){setSource(i,i.naturalWidth,i.naturalHeight);};
-  i.onerror=function(){toast('⚠️ Photo khul nahi payi — JPG/PNG photo try karo');};
+  i.onload=function(){try{URL.revokeObjectURL(url);}catch(e){} setSource(i,i.naturalWidth,i.naturalHeight);};
+  i.onerror=function(){try{URL.revokeObjectURL(url);}catch(e){} toast('⚠️ Photo khul nahi payi — JPG/PNG photo try karo');};
   i.src=url;
  }
 }
@@ -273,7 +273,7 @@ async function getSession(){
  setProgress(2,'AI engine load ho raha hai…');
  if(!window.ort)await loadScript(ORT_CDN+'ort.all.min.js');
  ort.env.wasm.wasmPaths=ORT_CDN;
- ort.env.wasm.numThreads=Math.min(4,navigator.hardwareConcurrency||2);
+ ort.env.wasm.numThreads=self.crossOriginIsolated?Math.min(4,navigator.hardwareConcurrency||2):1;
  var useGPU=!!navigator.gpu;
  var file=useGPU?'model_fp16.onnx':'model.onnx';
  var model=await fetchModel(MODEL_BASE+file,function(p){

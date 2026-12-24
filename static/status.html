@@ -16,23 +16,25 @@
 <button onclick="makePng()" class="alt">🖼️ Sirf Photo PNG</button>
 <p id="msg" style="color:#aaa;font-size:13px">Photo aur gaana daalo, phir Status Video Banao dabao. Video bante time page band mat karo.</p>
 <script>
-let img=null,audio=null;const c=document.getElementById('c'),x=c.getContext('2d');
-photo.onchange=e=>{let f=e.target.files[0];if(!f)return;img=new Image();img.onload=()=>draw(0);img.src=URL.createObjectURL(f)};
-song.onchange=e=>{let f=e.target.files[0];if(!f)return;audio=new Audio(URL.createObjectURL(f));msg.textContent='Gaana load ho gaya'};
+let img=null,audio=null,photoUrl=null,audioUrl=null,audioCtx=null,mediaDest=null,rafId=0,recording=false;const c=document.getElementById('c'),x=c.getContext('2d');
+photo.onchange=e=>{let f=e.target.files[0];if(!f)return;if(photoUrl)try{URL.revokeObjectURL(photoUrl);}catch(_){}photoUrl=URL.createObjectURL(f);let im=new Image();im.onload=()=>{img=im;draw(0);};im.onerror=()=>{msg.textContent='Photo load nahi ho payi';};im.src=photoUrl};
+song.onchange=e=>{let f=e.target.files[0];if(!f)return;if(audio){try{audio.pause();}catch(_){}}if(audioUrl)try{URL.revokeObjectURL(audioUrl);}catch(_){}audioUrl=URL.createObjectURL(f);audio=new Audio(audioUrl);audioCtx=null;mediaDest=null;msg.textContent='Gaana load ho gaya ✅'};
 bg.onchange=()=>draw(0);line.oninput=()=>draw(0);
 function draw(t){let[a,b]=bg.value.split(',');let g=x.createLinearGradient(0,0,720,1280);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(0,0,720,1280);
-if(img){let s=Math.max(720/img.width,1280/img.height)*(1+t*.02);x.drawImage(img,(720-img.width*s)/2,(1280-img.height*s)/2,img.width*s,img.height*s);x.fillStyle='rgba(0,0,0,.3)';x.fillRect(0,0,720,1280)}
+if(img&&img.naturalWidth){let s=Math.max(720/img.width,1280/img.height)*(1+t*.02);x.drawImage(img,(720-img.width*s)/2,(1280-img.height*s)/2,img.width*s,img.height*s);x.fillStyle='rgba(0,0,0,.3)';x.fillRect(0,0,720,1280)}
 x.textAlign='center';x.fillStyle='#fff';x.font='900 54px Arial';x.shadowColor='#000';x.shadowBlur=12;
-let words=line.value.split(' '),lines=[],l='';for(let w of words){if((l+' '+w).length>18){lines.push(l);l=w}else l=l?l+' '+w:w}lines.push(l);
+let words=String(line.value||'').split(' '),lines=[],l='';for(let w of words){if((l+' '+w).length>18){lines.push(l);l=w}else l=l?l+' '+w:w}lines.push(l);
 lines.forEach((s,i)=>x.fillText(s,360,1050+i*66));x.font='700 30px Arial';x.fillText('SoundWave',360,80)}
-function preview(){if(audio){audio.currentTime=+start.value;audio.play()}let t0=performance.now();(function f(){let t=(performance.now()-t0)/1000;draw(t);if(t<+len.value)requestAnimationFrame(f);else if(audio)audio.pause()})()}
-async function makeVideo(){msg.textContent='Video ban raha hai... rukna mat, page khula rakho';let stream=c.captureStream(30);
-if(audio){try{let ctx=new AudioContext(),src=ctx.createMediaElementSource(audio),dest=ctx.createMediaStreamDestination();src.connect(dest);src.connect(ctx.destination);dest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr))}catch(e){}}
-let rec=new MediaRecorder(stream,{mimeType:MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':'video/webm'}),chunks=[];
-rec.ondataavailable=e=>chunks.push(e.data);rec.onstop=()=>{let type=rec.mimeType,blob=new Blob(chunks,{type}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='soundwave-status.'+(type.includes('mp4')?'mp4':'webm');a.click();msg.textContent='Status video download ho gaya ✅ WhatsApp par lagao'};
-rec.start();if(audio){audio.currentTime=+start.value;audio.play()}let t0=performance.now();
-(function f(){let t=(performance.now()-t0)/1000;draw(t);msg.textContent='Video ban raha hai... '+Math.floor(t)+' / '+len.value+' second';if(t<+len.value)requestAnimationFrame(f);else{if(audio)audio.pause();rec.stop()}})()}
-function makePng(){draw(0);c.toBlob(bl=>{let a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='soundwave-status.png';a.click()},'image/png')}
+function preview(){if(recording)return;if(rafId)cancelAnimationFrame(rafId);if(audio){audio.currentTime=Math.max(0,+start.value||0);audio.play().catch(()=>{})}let t0=performance.now();(function f(){let t=(performance.now()-t0)/1000;draw(t);if(t<(+len.value||15))rafId=requestAnimationFrame(f);else if(audio)audio.pause()})()}
+async function makeVideo(){if(recording)return;if(!window.MediaRecorder||!c.captureStream){msg.textContent='Is browser me video recording support nahi hai — Sirf Photo PNG try karo';return;}
+recording=true;if(rafId)cancelAnimationFrame(rafId);msg.textContent='Video ban raha hai... rukna mat, page khula rakho';let stream=c.captureStream(30);
+if(audio){try{if(!audioCtx){audioCtx=new (window.AudioContext||window.webkitAudioContext)();let src=audioCtx.createMediaElementSource(audio);mediaDest=audioCtx.createMediaStreamDestination();src.connect(mediaDest);src.connect(audioCtx.destination);}if(audioCtx.state==='suspended')await audioCtx.resume();mediaDest.stream.getAudioTracks().forEach(tr=>stream.addTrack(tr))}catch(e){}}
+let mime=MediaRecorder.isTypeSupported('video/mp4')?'video/mp4':(MediaRecorder.isTypeSupported('video/webm;codecs=vp8')?'video/webm;codecs=vp8':'video/webm');
+let rec=new MediaRecorder(stream,mime?{mimeType:mime}:undefined),chunks=[];
+rec.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};rec.onstop=()=>{recording=false;let type=rec.mimeType||'video/webm',blob=new Blob(chunks,{type}),u=URL.createObjectURL(blob),a=document.createElement('a');a.href=u;a.download='soundwave-status.'+(type.includes('mp4')?'mp4':'webm');document.body.appendChild(a);a.click();a.remove();setTimeout(()=>{try{URL.revokeObjectURL(u);}catch(_){}},5000);msg.textContent='Status video download ho gaya ✅ WhatsApp par lagao'};
+rec.start();if(audio){audio.currentTime=Math.max(0,+start.value||0);audio.play().catch(()=>{})}let t0=performance.now();
+(function f(){let t=(performance.now()-t0)/1000,dur=+len.value||15;draw(t);msg.textContent='Video ban raha hai... '+Math.floor(t)+' / '+dur+' second';if(t<dur)rafId=requestAnimationFrame(f);else{if(audio)audio.pause();try{rec.stop();}catch(_){recording=false;}}})()}
+function makePng(){draw(0);if(c.toBlob){c.toBlob(bl=>{if(!bl)return;let u=URL.createObjectURL(bl),a=document.createElement('a');a.href=u;a.download='soundwave-status.png';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>{try{URL.revokeObjectURL(u);}catch(_){}},4000);},'image/png')}else{let a=document.createElement('a');a.href=c.toDataURL('image/png');a.download='soundwave-status.png';document.body.appendChild(a);a.click();a.remove();}}
 draw(0);
 </script><script src="sw-banner.js"></script>
 </body></html>

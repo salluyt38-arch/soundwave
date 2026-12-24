@@ -17,17 +17,17 @@
 <button id="dl">⬇️ PNG Download</button>
 <p style="color:#aaa;font-size:13px">Download na ho to poster par long-press karke save kar lo.</p>
 <script>
-let img=null;const c=document.getElementById('c'),x=c.getContext('2d');
-document.getElementById('photo').onchange=e=>{let f=e.target.files[0];if(!f)return;img=new Image();img.onload=draw;img.src=URL.createObjectURL(f)};
+let img=null,photoUrl=null;const c=document.getElementById('c'),x=c.getContext('2d');
+document.getElementById('photo').onchange=e=>{let f=e.target.files[0];if(!f)return;if(photoUrl)try{URL.revokeObjectURL(photoUrl);}catch(_){}photoUrl=URL.createObjectURL(f);let im=new Image();im.onload=()=>{img=im;draw();};im.onerror=()=>{alert('Photo load nahi ho payi');};im.src=photoUrl};
 function preset(t,s,b){title.value=t;sub.value=s;brand.value=b;draw()}
 function randomize(){theme.selectedIndex=Math.floor(Math.random()*theme.options.length);draw()}
-function wrap(text,max){let words=text.split(' '),lines=[],line='';for(let w of words){if(x.measureText(line+' '+w).width>max&&line){lines.push(line);line=w}else line=line?line+' '+w:w}lines.push(line);return lines}
+function wrap(text,max){let words=String(text||'').split(' '),lines=[],line='';for(let w of words){if(x.measureText(line+' '+w).width>max&&line){lines.push(line);line=w}else line=line?line+' '+w:w}lines.push(line);return lines}
 function draw(){let[w,h]=size.value.split('x').map(Number);c.width=w;c.height=h;let[a,b]=theme.value.split(',');let g=x.createLinearGradient(0,0,w,h);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g;x.fillRect(0,0,w,h);
-if(img){let s=Math.max(w/img.width,h/img.height);x.globalAlpha=.55;x.drawImage(img,(w-img.width*s)/2,(h-img.height*s)/2,img.width*s,img.height*s);x.globalAlpha=1;x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,0,w,h)}
+if(img&&img.naturalWidth){let s=Math.max(w/img.width,h/img.height);x.globalAlpha=.55;x.drawImage(img,(w-img.width*s)/2,(h-img.height*s)/2,img.width*s,img.height*s);x.globalAlpha=1;x.fillStyle='rgba(0,0,0,.35)';x.fillRect(0,0,w,h)}
 x.textAlign='center';x.fillStyle='#fff';let fs=Math.min(w/7,150);x.font='900 '+fs+'px Arial';let lines=wrap(title.value.toUpperCase(),w*.88);lines.forEach((l,i)=>x.fillText(l,w/2,h/2-(lines.length-1)*fs*.6+i*fs*1.15));
 x.font='600 '+Math.min(w/22,48)+'px Arial';x.fillStyle='#ffe082';x.fillText(sub.value,w/2,h/2+lines.length*fs*.75);
 x.font='700 '+Math.min(w/30,36)+'px Arial';x.fillStyle='#fff';x.fillText(brand.value,w/2,h-40)}
-document.getElementById('dl').onclick=()=>{draw();c.toBlob(bl=>{let a=document.createElement('a');a.href=URL.createObjectURL(bl);a.download='soundwave-poster.png';a.click()},'image/png')};
+document.getElementById('dl').onclick=()=>{draw();const trigger=(href)=>{let a=document.createElement('a');a.href=href;a.download='soundwave-poster.png';document.body.appendChild(a);a.click();a.remove();};if(c.toBlob){c.toBlob(bl=>{if(!bl){trigger(c.toDataURL('image/png'));return;}let u=URL.createObjectURL(bl);trigger(u);setTimeout(()=>{try{URL.revokeObjectURL(u);}catch(_){}},4000);},'image/png');}else{trigger(c.toDataURL('image/png'));}};
 ['title','sub','brand','size','theme'].forEach(id=>document.getElementById(id).oninput=draw);draw();
 </script><script src="sw-banner.js"></script>
 </body></html>

@@ -164,14 +164,24 @@
     var url = location.origin + location.pathname + '#track-' + encodeURIComponent(t.id);
     var data = { title: 'SoundWave Shorts', text: '🎵 ' + t.title + ' — ' + t.artist + ' | SoundWave Shorts par suno', url: url };
     if (navigator.share) { navigator.share(data).catch(function () {}); return; }
-    if (navigator.clipboard) {
-      navigator.clipboard.writeText(data.text + ' ' + url).then(function () { toast('Link copy ho gaya 📋'); });
-    } else { toast(url); }
+    var fullText = data.text + ' ' + url;
+    function fallbackCopy() {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = fullText; ta.style.position = 'fixed'; ta.style.opacity = '0';
+        document.body.appendChild(ta); ta.select();
+        document.execCommand('copy'); ta.remove();
+        toast('Link copy ho gaya 📋');
+      } catch (e) { toast(url); }
+    }
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(fullText).then(function () { toast('Link copy ho gaya 📋'); }).catch(fallbackCopy);
+    } else { fallbackCopy(); }
   }
 
   function setPlayingUI() {
-    Array.prototype.forEach.call(feed.children, function (el, i) {
-      el.classList.toggle('playing', i === current && !audio.paused);
+    Array.prototype.forEach.call(feed.querySelectorAll('.short'), function (el) {
+      el.classList.toggle('playing', Number(el.dataset.i) === current && !audio.paused);
     });
   }
 
@@ -232,9 +242,10 @@
     el.dataset.swBound = '1';
     el.addEventListener('timeupdate', function () {
       if (el !== audio) return;
-      var item = feed.children[current];
+      var item = feed.querySelector('.short[data-i="' + current + '"]');
       if (!item || !el.duration) return;
-      item.querySelector('.progress').style.width = (el.currentTime / el.duration * 100) + '%';
+      var prog = item.querySelector('.progress');
+      if (prog) prog.style.width = (el.currentTime / el.duration * 100) + '%';
     });
     el.addEventListener('ended', function () { if (el === audio) goTo(current + 1); });
     el.addEventListener('pause', function () { if (el === audio) { setPlayingUI(); updateMediaSession(tracks[current]); } });
@@ -299,7 +310,8 @@
   function goTo(i) {
     if (i < 0) i = 0;
     if (i >= tracks.length) { load(false); return; }
-    feed.children[i].scrollIntoView({ behavior: 'smooth' });
+    var target = feed.querySelector('.short[data-i="' + i + '"]');
+    if (target) target.scrollIntoView({ behavior: 'smooth' });
   }
 
   bindShortsAudio(audio);

@@ -349,7 +349,7 @@
 
                         <!-- Authenticated User Profile Badge -->
                         <button class="user-profile-badge hidden" id="btnUserProfile" title="View Account, Sync & Settings">
-                            <img class="avatar-photo hidden" id="userAvatarImg" src="" alt="User">
+                            <img class="avatar-photo hidden" id="userAvatarImg" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="User">
                             <span class="avatar-icon" id="userAvatarIcon">🎧</span>
                             <span class="avatar-label" id="userAvatarLabel">Account</span>
                             <span class="cloud-sync-mini-badge" title="Cloud Synced">☁️</span>
@@ -542,7 +542,7 @@
     </div>
     <div class="sp-card movie-sp-card" style="cursor: pointer;" data-slug="K-cJzYptGR8" data-videoid="K-cJzYptGR8">
         <div class="card-art-box" style="position: relative;">
-            <img src="https://i.ytimg.com/vi/K-cJzYptGR8/hqdefault.jpg" alt="ROLEX 2" loading="lazy">
+            <img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=400" alt="ROLEX 2" loading="lazy">
             <span class="movie-hd-badge">1080p</span>
             <div class="card-play-hover">
                 <button class="card-green-play" title="Play Full Movie">
@@ -701,9 +701,9 @@
         <div class="card-song-title" title="Raataan Lambiyan">Raataan Lambiyan</div>
         <div class="card-song-artist" title="Jubin Nautiyal, Asees Kaur">Jubin Nautiyal, Asees Kaur</div>
     </div>
-    <div class="music-card" data-id="vvN4bA_g3eI" data-title="Softly" data-channel="Karan Aujla, Ikky" data-thumb="https://i.ytimg.com/vi/vvN4bA_g3eI/hqdefault.jpg">
+    <div class="music-card" data-id="vvN4bA_g3eI" data-title="Softly" data-channel="Karan Aujla, Ikky" data-thumb="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400">
         <div class="card-img-box">
-            <img src="https://i.ytimg.com/vi/vvN4bA_g3eI/hqdefault.jpg" alt="Softly" loading="lazy">
+            <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400" alt="Softly" loading="lazy">
             <div class="card-float-play" title="Play">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="black"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
             </div>
@@ -771,9 +771,9 @@
         <div class="card-song-title" title="Chalre Chalre Waal">Chalre Chalre Waal</div>
         <div class="card-song-artist" title="ISAR MUSIC & Sufi Irfan">ISAR MUSIC & Sufi Irfan</div>
     </div>
-    <div class="music-card" data-id="vvN4bA_g3eI" data-title="Softly" data-channel="Karan Aujla, Ikky" data-thumb="https://i.ytimg.com/vi/vvN4bA_g3eI/hqdefault.jpg">
+    <div class="music-card" data-id="vvN4bA_g3eI" data-title="Softly" data-channel="Karan Aujla, Ikky" data-thumb="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400">
         <div class="card-img-box">
-            <img src="https://i.ytimg.com/vi/vvN4bA_g3eI/hqdefault.jpg" alt="Softly" loading="lazy">
+            <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400" alt="Softly" loading="lazy">
             <div class="card-float-play" title="Play">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="black"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
             </div>
@@ -950,41 +950,6 @@
                             <div id="apiFeedStatus">Loading songs…</div>
                             <div id="apiFeedSentinel" style="height: 10px;"></div>
                         </div>
-
-                        <!-- ADSTERRA NATIVE BANNER (FREE USERS ONLY) -->
-                        <div class="adsterra-home-bottom" id="adsterraHomeBottom" style="margin: 2rem auto 5rem auto; padding: 0 1rem; max-width: 1100px; text-align: center;">
-                            <div id="container-017dd5d2a1e1720a279b74ead0093fba"></div>
-                        </div>
-                        <script>
-                        (function () {
-                            function isPremiumUser() {
-                                try {
-                                    var raw = localStorage.getItem('soundwave_subscription_data');
-                                    if (raw) {
-                                        var sub = JSON.parse(raw);
-                                        if (sub && sub.active) return true;
-                                    }
-                                    if (localStorage.getItem('soundwave_vip_active') === 'true') {
-                                        var expiry = localStorage.getItem('soundwave_vip_expiry');
-                                        if (!expiry || new Date(expiry).getTime() > Date.now()) return true;
-                                    }
-                                } catch (e) {}
-                                return false;
-                            }
-                            var slot = document.getElementById('adsterraHomeBottom');
-                            if (!slot) return;
-                            if (isPremiumUser()) {
-                                slot.remove();
-                                return;
-                            }
-                            var s = document.createElement('script');
-                            s.async = true;
-                            s.setAttribute('fetchpriority', 'high');
-                            s.setAttribute('data-cfasync', 'false');
-                            s.src = 'https://bauval.org/21/017dd5d2a1e1720a279b74ead0093fba';
-                            slot.insertBefore(s, slot.firstChild);
-                        })();
-                        </script>
                     </div>
 
                     <!-- TAB 2: SEARCH VIEW -->
@@ -1396,7 +1361,7 @@
     </div>
     <div class="movie-card" data-slug="K-cJzYptGR8">
         <div class="movie-card-thumb-wrap">
-            <img src="https://i.ytimg.com/vi/K-cJzYptGR8/hqdefault.jpg" alt="ROLEX 2" loading="lazy">
+            <img src="https://images.unsplash.com/photo-1536440136628-849c177e76a1?w=400" alt="ROLEX 2" loading="lazy">
             <span class="movie-card-rating">⭐ 8.8</span>
             <span class="movie-hd-badge">1080p Full HD</span>
             <div class="movie-card-play-hover">
@@ -1766,10 +1731,10 @@
             </button>
         </div>
     </div>
-    <div class="table-song-row" data-id="vvN4bA_g3eI" data-title="Softly" data-channel="Karan Aujla, Ikky" data-thumb="https://i.ytimg.com/vi/vvN4bA_g3eI/hqdefault.jpg">
+    <div class="table-song-row" data-id="vvN4bA_g3eI" data-title="Softly" data-channel="Karan Aujla, Ikky" data-thumb="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400">
         <div class="row-index">4</div>
         <div class="row-title-box">
-            <img src="https://i.ytimg.com/vi/vvN4bA_g3eI/hqdefault.jpg" alt="Softly" loading="lazy">
+            <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400" alt="Softly" loading="lazy">
             <div class="row-meta-col">
                 <span class="row-title-text">Softly</span>
                 <span class="row-artist-sub">Karan Aujla, Ikky</span>
@@ -1926,9 +1891,9 @@
         <div class="card-song-title" title="Starboy">Starboy</div>
         <div class="card-song-artist" title="The Weeknd">The Weeknd</div>
     </div>
-    <div class="music-card" data-id="vvN4bA_g3eI" data-title="Softly" data-channel="Karan Aujla, Ikky" data-thumb="https://i.ytimg.com/vi/vvN4bA_g3eI/hqdefault.jpg">
+    <div class="music-card" data-id="vvN4bA_g3eI" data-title="Softly" data-channel="Karan Aujla, Ikky" data-thumb="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400">
         <div class="card-img-box">
-            <img src="https://i.ytimg.com/vi/vvN4bA_g3eI/hqdefault.jpg" alt="Softly" loading="lazy">
+            <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400" alt="Softly" loading="lazy">
             <div class="card-float-play" title="Play">
                 <svg viewBox="0 0 24 24" width="22" height="22" fill="black"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
             </div>
@@ -1967,22 +1932,22 @@
                                         <span>Global Pop & R&B</span>
                                     </div>
                                     <div class="artist-bubble-card" data-artist="Karan Aujla">
-                                        <img src="https://i.ytimg.com/vi/TaubaTauba/hqdefault.jpg" alt="Karan Aujla">
+                                        <img src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=300" alt="Karan Aujla" loading="lazy">
                                         <h4>Karan Aujla</h4>
                                         <span>Punjabi Hype</span>
                                     </div>
                                     <div class="artist-bubble-card" data-artist="Yo Yo Honey Singh">
-                                        <img src="https://i.ytimg.com/vi/Millionaire/hqdefault.jpg" alt="Honey Singh">
+                                        <img src="https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300" alt="Honey Singh" loading="lazy">
                                         <h4>Yo Yo Honey Singh</h4>
                                         <span>Desi Hip-Hop</span>
                                     </div>
                                     <div class="artist-bubble-card" data-artist="Shubh">
-                                        <img src="https://i.ytimg.com/vi/Cheques/hqdefault.jpg" alt="Shubh">
+                                        <img src="https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=300" alt="Shubh" loading="lazy">
                                         <h4>Shubh</h4>
                                         <span>Global Chartbuster</span>
                                     </div>
                                     <div class="artist-bubble-card" data-artist="Diljit Dosanjh">
-                                        <img src="https://i.ytimg.com/vi/Diljit/hqdefault.jpg" alt="Diljit Dosanjh">
+                                        <img src="https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=300" alt="Diljit Dosanjh" loading="lazy">
                                         <h4>Diljit Dosanjh</h4>
                                         <span>Stadium Vibes</span>
                                     </div>
@@ -3102,7 +3067,7 @@
 
                 <div class="profile-card-header">
                     <div class="profile-avatar-big" id="profileAvatarBig">
-                        <img id="profileBigPhoto" class="hidden" src="" alt="Profile">
+                        <img id="profileBigPhoto" class="hidden" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="Profile">
                         <span id="profileBigEmoji">🎧</span>
                     </div>
                     <div class="profile-identity">
@@ -3539,7 +3504,7 @@
         </div>
     </div>
 
-    <script src="app.js?v=20261218_v66_background_next"></script>
+    <script src="app.js?v=20261224_v67"></script>
     <script src="inapp-browser.js?v=1"></script>
     <script src="infinite-feed.js?v=5"></script>
 
@@ -3715,6 +3680,6 @@ document.querySelectorAll("[data-sw-theme-btn]").forEach(function(b){b.setAttrib
 document.querySelectorAll("[data-sw-theme-btn]").forEach(function(b){b.addEventListener("click",function(){apply(b.dataset.swThemeBtn)})});
 apply(document.documentElement.dataset.swTheme||"gold");})();
 </script>
-<script src="sw-banner.js"></script>
+<script src="sw-banner.js?v=2"></script>
 </body>
 </html>
