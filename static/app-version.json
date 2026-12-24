@@ -1,0 +1,7 @@
+{
+  "versionCode": 26,
+  "versionName": "2.6",
+  "apkUrl": "https://soundwaveapp.pages.dev/soundwave.apk",
+  "fallbackApkUrl": "https://soundwave-5y5z.onrender.com/download/soundwave.apk",
+  "releaseNotes": "v2.6: In-app auto-updater, Adsterra compact banner fix, Shorts/Enhance/Poster/Status/Khata & 18+ fixes."
+}

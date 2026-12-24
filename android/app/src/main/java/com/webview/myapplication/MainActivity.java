@@ -63,9 +63,9 @@ import java.util.Set;
  */
 public class MainActivity extends Activity {
 
-    private static final String HOME_URL = "https://soundwave-5y5z.onrender.com/";
+    private static final String HOME_URL = "https://soundwaveapp.pages.dev/";
     private static final String APK_URL =
-            "https://soundwave-5y5z.onrender.com/download/soundwave.apk";
+            "https://soundwaveapp.pages.dev/soundwave.apk";
     private static final String CHANNEL_ID = "soundwave_media_channel";
     private static final int MEDIA_NOTIFICATION_ID = 1001;
     private static final int VOICE_REQUEST = 2001;
@@ -362,8 +362,36 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface
+        public int getAppVersionCode() {
+            try {
+                if (Build.VERSION.SDK_INT >= 28) {
+                    return (int) getPackageManager().getPackageInfo(getPackageName(), 0).getLongVersionCode();
+                }
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionCode;
+            } catch (Exception e) {
+                return 26;
+            }
+        }
+
+        @JavascriptInterface
+        public String getAppVersionName() {
+            try {
+                return getPackageManager().getPackageInfo(getPackageName(), 0).versionName;
+            } catch (Exception e) {
+                return "2.6";
+            }
+        }
+
+        @JavascriptInterface
         public void downloadAndInstallUpdate() {
             runOnUiThread(() -> startInAppApkDownload(APK_URL));
+        }
+
+        @JavascriptInterface
+        public void downloadAndInstallUpdate(String customUrl) {
+            String target = (!TextUtils.isEmpty(customUrl) && customUrl.startsWith("https://"))
+                    ? customUrl : APK_URL;
+            runOnUiThread(() -> startInAppApkDownload(target));
         }
 
         /**
@@ -499,14 +527,21 @@ public class MainActivity extends Activity {
 
     private void startInAppApkDownload(String url) {
         try {
+            File dir = getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS);
+            if (dir != null) {
+                if (!dir.exists()) dir.mkdirs();
+                File oldApk = new File(dir, "SoundWave-update.apk");
+                if (oldApk.exists()) oldApk.delete();
+            }
             DownloadManager.Request request =
                     new DownloadManager.Request(Uri.parse(url));
             request.setTitle("SoundWave Update");
-            request.setDescription("Downloading SoundWave.apk…");
+            request.setDescription("Downloading latest SoundWave.apk…");
+            request.setMimeType("application/vnd.android.package-archive");
             request.setNotificationVisibility(
                     DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            request.setDestinationInExternalPublicDir(
-                    Environment.DIRECTORY_DOWNLOADS, "SoundWave.apk");
+            request.setDestinationInExternalFilesDir(
+                    this, Environment.DIRECTORY_DOWNLOADS, "SoundWave-update.apk");
             DownloadManager manager =
                     (DownloadManager) getSystemService(Context.DOWNLOAD_SERVICE);
             if (manager == null) return;
@@ -525,12 +560,12 @@ public class MainActivity extends Activity {
                 IntentFilter filter =
                         new IntentFilter(DownloadManager.ACTION_DOWNLOAD_COMPLETE);
                 if (Build.VERSION.SDK_INT >= 33) {
-                    registerReceiver(downloadReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+                    registerReceiver(downloadReceiver, filter, Context.RECEIVER_EXPORTED);
                 } else {
                     registerReceiver(downloadReceiver, filter);
                 }
             }
-            Toast.makeText(this, "Downloading update…", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "Downloading SoundWave update inside app…", Toast.LENGTH_SHORT).show();
         } catch (Exception e) {
             Toast.makeText(this, "Update download failed", Toast.LENGTH_SHORT).show();
         }
@@ -538,27 +573,31 @@ public class MainActivity extends Activity {
 
     private void installDownloadedApk() {
         try {
+            if (Build.VERSION.SDK_INT >= 26 && !getPackageManager().canRequestPackageInstalls()) {
+                Toast.makeText(this, "Allow 'Install unknown apps' for SoundWave to finish update",
+                        Toast.LENGTH_LONG).show();
+                Intent perm = new Intent(android.provider.Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES,
+                        Uri.parse("package:" + getPackageName()));
+                perm.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(perm);
+                return;
+            }
             File apk = new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS),
-                    "SoundWave.apk");
+                    "SoundWave-update.apk");
             if (!apk.exists()) {
                 apk = new File(Environment.getExternalStoragePublicDirectory(
                         Environment.DIRECTORY_DOWNLOADS), "SoundWave.apk");
             }
             if (!apk.exists()) return;
-            Uri apkUri = null;
-            try {
-                apkUri = FileProvider.getUriForFile(this,
-                        getPackageName() + ".fileprovider", apk);
-            } catch (Exception ignored) {
-                apkUri = Uri.fromFile(apk);
-            }
+            Uri apkUri = FileProvider.getUriForFile(this,
+                    getPackageName() + ".fileprovider", apk);
             Intent intent = new Intent(Intent.ACTION_VIEW);
             intent.setDataAndType(apkUri, "application/vnd.android.package-archive");
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                     | Intent.FLAG_GRANT_READ_URI_PERMISSION);
             startActivity(intent);
         } catch (Exception e) {
-            Toast.makeText(this, "Tap the downloaded file to install",
+            Toast.makeText(this, "Tap the downloaded update notification to install",
                     Toast.LENGTH_LONG).show();
         }
     }

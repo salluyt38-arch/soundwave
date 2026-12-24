@@ -906,7 +906,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const btnShareWhatsAppUpdate = document.getElementById('btnShareWhatsAppUpdate');
         const btnCopyUpdateLink = document.getElementById('btnCopyUpdateLink');
-        const APK_DOWNLOAD_URL = 'https://soundwave-5y5z.onrender.com/download/soundwave.apk';
+        const APK_DOWNLOAD_URL = 'https://soundwaveapp.pages.dev/soundwave.apk';
+        let LATEST_APK_URL = APK_DOWNLOAD_URL;
 
         function copyTextToClipboard(text) {
             const legacyCopy = () => {
@@ -938,8 +939,12 @@ document.addEventListener('DOMContentLoaded', () => {
             // 1. If Native Android method is available in newer APK
             if (window.SoundWaveNative && typeof window.SoundWaveNative.downloadAndInstallUpdate === 'function') {
                 try {
-                    window.SoundWaveNative.downloadAndInstallUpdate();
-                    showToast('🚀 Downloading update... Check notification bar!');
+                    if (window.SoundWaveNative.downloadAndInstallUpdate.length >= 1) {
+                        window.SoundWaveNative.downloadAndInstallUpdate(LATEST_APK_URL);
+                    } else {
+                        window.SoundWaveNative.downloadAndInstallUpdate();
+                    }
+                    showToast('🚀 Downloading latest SoundWave update inside app...');
                     return;
                 } catch(e) {}
             }
@@ -962,9 +967,9 @@ document.addEventListener('DOMContentLoaded', () => {
             // 4. Trigger Android native Share Sheet (offers Chrome, Drive, Downloads, etc.)
             if (navigator.share) {
                 navigator.share({
-                    title: 'SoundWave App Update v2.1',
-                    text: 'Download SoundWave 2.1 APK (1.6 MB) with Google Voice Search & Lockscreen Controls:',
-                    url: APK_DOWNLOAD_URL
+                    title: 'SoundWave App Update v2.6',
+                    text: 'Download SoundWave v2.6 APK (Direct App Download):',
+                    url: LATEST_APK_URL
                 }).then(() => {
                     showToast('🚀 Select Chrome to download SoundWave.apk');
                 }).catch(() => {
@@ -987,7 +992,7 @@ document.addEventListener('DOMContentLoaded', () => {
         if (btnShareWhatsAppUpdate) {
             btnShareWhatsAppUpdate.addEventListener('click', (e) => {
                 e.preventDefault();
-                const shareText = encodeURIComponent('Download SoundWave 2.1 APK (Google Voice Search & 24/7 Lockscreen Controls): ' + APK_DOWNLOAD_URL);
+                const shareText = encodeURIComponent('Download SoundWave v2.6 APK: ' + LATEST_APK_URL);
                 window.open('https://api.whatsapp.com/send?text=' + shareText, '_blank');
                 showToast('💬 Opening WhatsApp to share download link...');
             });
@@ -996,10 +1001,35 @@ document.addEventListener('DOMContentLoaded', () => {
         if (btnCopyUpdateLink) {
             btnCopyUpdateLink.addEventListener('click', (e) => {
                 e.preventDefault();
-                copyTextToClipboard(APK_DOWNLOAD_URL);
-                showToast('📋 Link copied! Chrome browser khol kar paste karein.');
+                copyTextToClipboard(LATEST_APK_URL);
+                showToast('📋 Direct APK link copied!');
             });
         }
+
+        // Auto-check latest APK version on startup when running inside Android app
+        (function checkForInAppUpdate() {
+            const isNative = !!(window.SoundWaveNative || (navigator.userAgent && navigator.userAgent.includes('SoundWaveApp')));
+            if (!isNative) return;
+            fetch('/app-version.json?t=' + Date.now(), { cache: 'no-store' })
+                .then(r => r.ok ? r.json() : null)
+                .then(info => {
+                    if (!info || !info.versionCode) return;
+                    if (info.apkUrl) LATEST_APK_URL = info.apkUrl;
+                    let currentCode = 25;
+                    try {
+                        if (window.SoundWaveNative && typeof window.SoundWaveNative.getAppVersionCode === 'function') {
+                            currentCode = Number(window.SoundWaveNative.getAppVersionCode()) || 25;
+                        }
+                    } catch (e) {}
+                    if (Number(info.versionCode) > currentCode) {
+                        const titleEl = inAppUpdateModal && inAppUpdateModal.querySelector('h2, h3, .modal-head-title');
+                        if (titleEl) titleEl.textContent = `SoundWave v${info.versionName || '2.6'} Update Ready`;
+                        window.openInAppUpdateModal();
+                        showToast(`🆕 SoundWave v${info.versionName || '2.6'} ready — tap Update to install inside app!`);
+                    }
+                })
+                .catch(() => {});
+        })();
 
         // PWA Install Guide & Download Modal Controls
         const pwaInstallModal = document.getElementById('pwaInstallModal');

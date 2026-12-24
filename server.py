@@ -1771,6 +1771,15 @@ class MusicHandler(SimpleHTTPRequestHandler):
                 })
                 return
 
+            if path in ("/api/app-version", "/app-version.json"):
+                ver_path = os.path.join(STATIC_DIR, "app-version.json")
+                if os.path.exists(ver_path):
+                    with open(ver_path, "r", encoding="utf-8") as vf:
+                        self.send_json(json.load(vf))
+                    return
+                self.send_json({"versionCode": 26, "versionName": "2.6", "apkUrl": "https://soundwaveapp.pages.dev/soundwave.apk"})
+                return
+
             if path in ("/download/soundwave.apk", "/soundwave.apk", "/download", "/app", "/install") or path.endswith("/soundwave.apk"):
                 apk_path = os.path.join(STATIC_DIR, "soundwave.apk")
                 if os.path.exists(apk_path):
