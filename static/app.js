@@ -6292,6 +6292,231 @@ document.addEventListener('DOMContentLoaded', () => {
         console.warn('Tab auto-detect error:', err);
     }
 
+    // =========================================================================
+    // SPOTIFY-STYLE HOME, ALL ARTISTS, ARTIST PAGE, CREATE SHEET & JIOSAAVN MIXES
+    // =========================================================================
+    const ALL_ARTISTS = [
+        { name: 'Anuv Jain', tagline: 'Arz Kiya Hai', thumb: 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=300' },
+        { name: 'Shreya Ghoshal', tagline: 'Top streaming artist', thumb: 'https://images.unsplash.com/photo-1516280440614-37939bbacd81?w=300' },
+        { name: 'Vishal Mishra', tagline: 'Saiyaara and film music', thumb: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300' },
+        { name: 'Karan Aujla', tagline: 'Punjabi pop sensation', thumb: 'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=300' },
+        { name: 'Arijit Singh', tagline: 'Soul of Bollywood', thumb: 'https://i.ytimg.com/vi/BddP6PYo2gs/hqdefault.jpg' },
+        { name: 'Yo Yo Honey Singh', tagline: 'Desi Hip-Hop pioneer', thumb: 'https://i.ytimg.com/vi/dZ0fwJojhrs/hqdefault.jpg' },
+        { name: 'Neha Kakkar', tagline: 'Party & pop hits', thumb: 'https://images.unsplash.com/photo-1518609878373-06d740f60d8b?w=300' },
+        { name: 'DIVINE', tagline: 'Gully rap icon', thumb: 'https://images.unsplash.com/photo-1470225620780-dba8ba36b745?w=300' },
+        { name: 'Emiway Bantai', tagline: 'Independent rap star', thumb: 'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=300' },
+        { name: 'Loka', tagline: 'Desi trap & hip-hop', thumb: 'https://images.unsplash.com/photo-1508700115892-45ecd05ae2ad?w=300' },
+        { name: 'Jass Manak', tagline: 'Punjabi romantic hits', thumb: 'https://images.unsplash.com/photo-1511379938547-c1f69419868d?w=300' },
+        { name: 'Shubh', tagline: 'Global Punjabi wave', thumb: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300' }
+    ];
+
+    function renderCardGrid(gridEl, tracks) {
+        if (!gridEl || !Array.isArray(tracks) || !tracks.length) return;
+        gridEl.innerHTML = '';
+        tracks.slice(0, 10).forEach((t, idx) => {
+            const card = document.createElement('div');
+            card.className = 'music-card';
+            const thumb = t.thumbnail || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';
+            card.innerHTML = `
+                <div class="card-img-box">
+                    <img src="${escapeHtml(thumb)}" alt="${escapeHtml(t.title)}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400'">
+                    <div class="card-float-play" title="Play">
+                        <svg viewBox="0 0 24 24" width="22" height="22" fill="black"><polygon points="6 3 20 12 6 21 6 3"></polygon></svg>
+                    </div>
+                </div>
+                <div class="card-song-title" title="${escapeHtml(t.title)}">${escapeHtml(t.title)}</div>
+                <div class="card-song-artist" title="${escapeHtml(t.channel || 'SoundWave')}">${escapeHtml(t.channel || 'SoundWave')}</div>
+            `;
+            card.addEventListener('click', () => {
+                activeQueue = [...tracks];
+                renderQueueDrawer();
+                playTrackByIndex(idx);
+            });
+            gridEl.appendChild(card);
+        });
+    }
+
+    let currentArtistSongs = [];
+    const artistPageModal = document.getElementById('artistPageModal');
+    const artistPageBackdrop = document.getElementById('artistPageBackdrop');
+    const btnArtistPageClose = document.getElementById('btnArtistPageClose');
+    const btnArtistPlayAll = document.getElementById('btnArtistPlayAll');
+    const btnArtistShuffle = document.getElementById('btnArtistShuffle');
+
+    function closeArtistPage() {
+        if (artistPageModal) artistPageModal.classList.add('hidden');
+    }
+    if (btnArtistPageClose) btnArtistPageClose.addEventListener('click', closeArtistPage);
+    if (artistPageBackdrop) artistPageBackdrop.addEventListener('click', closeArtistPage);
+
+    async function openArtistPage(artist) {
+        if (!artistPageModal) return;
+        const photoEl = document.getElementById('artistPagePhoto');
+        const nameEl = document.getElementById('artistPageName');
+        const tagEl = document.getElementById('artistPageTagline');
+        const listEl = document.getElementById('artistPageSongsList');
+        if (photoEl) photoEl.src = artist.thumb;
+        if (nameEl) nameEl.textContent = artist.name;
+        if (tagEl) tagEl.textContent = artist.tagline;
+        if (listEl) listEl.innerHTML = '<p style="color:#a7a7a7;padding:12px;">Loading top songs…</p>';
+        artistPageModal.classList.remove('hidden');
+
+        let songs = [];
+        try {
+            const r = await fetch(`${API_BASE || ''}/api/search?q=${encodeURIComponent(artist.name + ' top songs')}&limit=12`);
+            if (r.ok) {
+                const d = await r.json();
+                songs = d.results || [];
+            }
+        } catch (e) {}
+        if (!songs.length) {
+            try {
+                const r2 = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(artist.name)}&media=music&entity=song&limit=12&country=IN`);
+                const d2 = await r2.json();
+                songs = (d2.results || []).filter(x => x.previewUrl).map(x => ({
+                    id: 'itunes_' + x.trackId,
+                    title: x.trackName,
+                    channel: x.artistName,
+                    thumbnail: (x.artworkUrl100 || '').replace('100x100bb.jpg', '400x400bb.jpg'),
+                    duration: '0:30',
+                    previewUrl: x.previewUrl
+                }));
+            } catch (e) {}
+        }
+        currentArtistSongs = songs;
+        if (!listEl) return;
+        if (!songs.length) {
+            listEl.innerHTML = '<p style="color:#a7a7a7;padding:12px;">Abhi gaane load nahi hue — Search me try karein.</p>';
+            return;
+        }
+        listEl.innerHTML = '';
+        songs.forEach((s, idx) => {
+            const row = document.createElement('div');
+            row.className = 'artist-song-row';
+            row.innerHTML = `
+                <span style="width:20px;color:#a7a7a7;font-size:12px;font-weight:700;text-align:center;">${idx + 1}</span>
+                <img src="${escapeHtml(s.thumbnail || artist.thumb)}" alt="${escapeHtml(s.title)}" loading="lazy">
+                <div class="artist-song-info">
+                    <b>${escapeHtml(s.title)}</b>
+                    <span>${escapeHtml(s.channel || artist.name)}</span>
+                </div>
+                <span class="artist-song-dur">${escapeHtml(s.duration || '')}</span>
+            `;
+            row.addEventListener('click', () => {
+                activeQueue = [...currentArtistSongs];
+                renderQueueDrawer();
+                playTrackByIndex(idx);
+            });
+            listEl.appendChild(row);
+        });
+    }
+
+    if (btnArtistPlayAll) {
+        btnArtistPlayAll.addEventListener('click', () => {
+            if (!currentArtistSongs.length) return;
+            activeQueue = [...currentArtistSongs];
+            renderQueueDrawer();
+            playTrackByIndex(0);
+        });
+    }
+    if (btnArtistShuffle) {
+        btnArtistShuffle.addEventListener('click', () => {
+            if (!currentArtistSongs.length) return;
+            activeQueue = [...currentArtistSongs].sort(() => Math.random() - 0.5);
+            renderQueueDrawer();
+            playTrackByIndex(0);
+        });
+    }
+
+    function renderAllArtists() {
+        const homeGrid = document.getElementById('allArtistsGrid');
+        const libGrid = document.querySelector('#libViewArtists .artists-bubble-grid');
+        [homeGrid, libGrid].forEach((grid) => {
+            if (!grid) return;
+            grid.innerHTML = '';
+            if (grid === libGrid) grid.className = 'all-artists-grid';
+            ALL_ARTISTS.forEach((a) => {
+                const card = document.createElement('button');
+                card.type = 'button';
+                card.className = 'artist-pro-card';
+                card.innerHTML = `
+                    <div class="artist-pro-avatar-wrap">
+                        <img src="${escapeHtml(a.thumb)}" alt="${escapeHtml(a.name)}" loading="lazy" onerror="this.src='https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=300'">
+                        <span class="artist-pro-play" aria-hidden="true">▶</span>
+                    </div>
+                    <div class="artist-pro-name">${escapeHtml(a.name)}</div>
+                    <div class="artist-pro-tag">${escapeHtml(a.tagline)}</div>
+                `;
+                card.addEventListener('click', () => openArtistPage(a));
+                grid.appendChild(card);
+            });
+        });
+    }
+    renderAllArtists();
+
+    // Mobile Bottom Nav "Create" Sheet
+    const mobTabCreate = document.getElementById('mobTabCreate');
+    const createSheetModal = document.getElementById('createSheetModal');
+    const createSheetBackdrop = document.getElementById('createSheetBackdrop');
+    const btnCreateSheetClose = document.getElementById('btnCreateSheetClose');
+    const btnCreateSheetPlaylist = document.getElementById('btnCreateSheetPlaylist');
+    const closeCreateSheet = () => createSheetModal && createSheetModal.classList.add('hidden');
+    if (mobTabCreate && createSheetModal) {
+        mobTabCreate.addEventListener('click', () => createSheetModal.classList.remove('hidden'));
+    }
+    if (createSheetBackdrop) createSheetBackdrop.addEventListener('click', closeCreateSheet);
+    if (btnCreateSheetClose) btnCreateSheetClose.addEventListener('click', closeCreateSheet);
+    if (btnCreateSheetPlaylist) {
+        btnCreateSheetPlaylist.addEventListener('click', () => {
+            closeCreateSheet();
+            const plModal = document.getElementById('createPlaylistModal');
+            if (plModal) plModal.classList.remove('hidden');
+        });
+    }
+
+    // Home Filter Chips (All / Music / Podcasts / Audiobooks)
+    document.querySelectorAll('#homeFilterChips .home-pill-chip').forEach((chip) => {
+        chip.addEventListener('click', async () => {
+            document.querySelectorAll('#homeFilterChips .home-pill-chip').forEach(c => c.classList.remove('active'));
+            chip.classList.add('active');
+            const kind = chip.getAttribute('data-home-filter');
+            if (kind === 'podcasts' || kind === 'audiobooks') {
+                const q = kind === 'podcasts' ? 'Hindi Podcasts Talk Show' : 'Hindi Audiobook Story';
+                const recGrid = document.getElementById('recommendedTodayGrid');
+                try {
+                    const r = await fetch(`${API_BASE || ''}/api/search?q=${encodeURIComponent(q)}&limit=10`);
+                    const d = await r.json();
+                    if (d.results && d.results.length) renderCardGrid(recGrid, d.results);
+                } catch (e) {}
+                document.getElementById('recommendedTodaySection')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+            } else {
+                loadHomeTrendingMixes();
+            }
+        });
+    });
+
+    // Hydrate Home Spotify Sections from JioSaavn /api/trending
+    async function loadHomeTrendingMixes() {
+        let mixes = null;
+        try {
+            const r = await fetch(`${API_BASE || ''}/api/trending`);
+            if (r.ok) {
+                const d = await r.json();
+                if (d && d.mixes) mixes = d.mixes;
+            }
+        } catch (e) {}
+        if (!mixes) return;
+        renderCardGrid(document.getElementById('trendingMixGrid'), mixes.trending_mix);
+        renderCardGrid(document.getElementById('hotHitsHindiGrid'), mixes.hot_hits_hindi);
+        renderCardGrid(document.getElementById('trendingPunjabiGrid'), mixes.trending_punjabi);
+        renderCardGrid(document.getElementById('recommendedTodayGrid'), mixes.recommended);
+        const moreTracks = [...(mixes.trending_mix || []).slice(0, 5), ...(mixes.hot_hits_hindi || []).slice(0, 5)];
+        renderCardGrid(document.getElementById('moreLikeGrid'), moreTracks);
+        const recents = (typeof recentTracks !== 'undefined' && recentTracks.length) ? recentTracks : mixes.trending_punjabi;
+        renderCardGrid(document.getElementById('homeRecentsGrid'), recents);
+    }
+    loadHomeTrendingMixes();
+
 });
 
     // Global Unified Voice Search powered by SoundWavePermissions

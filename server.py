@@ -968,6 +968,68 @@ CHANNEL_MAP = {
     }
 }
 
+_TRENDING_CACHE = {"ts": 0, "data": None}
+_TRENDING_LOCK = threading.Lock()
+
+
+def fetch_saavn_tracks(query, limit=10):
+    """Fetch playable track metadata from JioSaavn search API."""
+    songs = []
+    try:
+        encoded = urllib.parse.quote(query)
+        saavn_url = (
+            f"https://www.jiosaavn.com/api.php?__call=search.getResults"
+            f"&_format=json&_marker=0&api_version=4&ctx=web6dot0&q={encoded}&p=1&n={limit}"
+        )
+        req = urllib.request.Request(saavn_url, headers={"User-Agent": UA})
+        with urllib.request.urlopen(req, timeout=6) as r:
+            data = json.loads(r.read().decode("utf-8", errors="ignore"))
+        for item in data.get("results", []):
+            title = clean_youtube_title(item.get("title", "Hit Song"))
+            more = item.get("more_info") or {}
+            singers = more.get("singers") or item.get("subtitle") or "SoundWave Artist"
+            try:
+                dur_sec = int(more.get("duration") or 210)
+            except Exception:
+                dur_sec = 210
+            m, s = divmod(dur_sec, 60)
+            thumb = (item.get("image") or "").replace("150x150", "500x500")
+            if not thumb:
+                thumb = "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400"
+            songs.append({
+                "id": f"saavn_{item.get('id')}",
+                "title": title,
+                "raw_title": title,
+                "channel": singers,
+                "duration": f"{m}:{s:02d}",
+                "duration_sec": dur_sec,
+                "thumbnail": thumb,
+                "views_str": "Trending Now"
+            })
+    except Exception as e:
+        print("fetch_saavn_tracks error:", e)
+    return songs
+
+
+def get_trending_mixes():
+    """Return cached JioSaavn trending mixes for SoundWave Home."""
+    now = time.time()
+    with _TRENDING_LOCK:
+        if _TRENDING_CACHE["data"] and (now - _TRENDING_CACHE["ts"] < 1800):
+            return _TRENDING_CACHE["data"]
+    mixes = {
+        "trending_mix": fetch_saavn_tracks("top trending bollywood hits", 10),
+        "hot_hits_hindi": fetch_saavn_tracks("hot hits hindi romantic", 10),
+        "trending_punjabi": fetch_saavn_tracks("trending punjabi karan aujla diljit shubh", 10),
+        "recommended": fetch_saavn_tracks("anuv jain shreya ghoshal vishal mishra", 10),
+    }
+    if any(mixes.values()):
+        with _TRENDING_LOCK:
+            _TRENDING_CACHE["ts"] = now
+            _TRENDING_CACHE["data"] = mixes
+    return mixes
+
+
 def fetch_channel_songs(channel_key="tseries", page=1):
     info_meta = CHANNEL_MAP.get(channel_key, CHANNEL_MAP["tseries"])
     query_str = info_meta["query"]
@@ -1751,6 +1813,10 @@ class MusicHandler(SimpleHTTPRequestHandler):
                     "timestamp": time.time(),
                     "active_apps": ["weather", "islamic", "soundwave"]
                 })
+                return
+
+            if path == "/api/trending":
+                self.send_json({"ok": True, "mixes": get_trending_mixes()})
                 return
 
             if path in ("/api/appstore/apps", "/api/appstore"):

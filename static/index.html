@@ -123,7 +123,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
     <script src="permissions-manager.js"></script>
     <script>try{document.documentElement.dataset.swTheme=localStorage.getItem("sw_theme")||"gold"}catch(e){document.documentElement.dataset.swTheme="gold"}</script>
-    <link rel="stylesheet" href="style.css?v=20261217_premium_full">
+    <link rel="stylesheet" href="style.css?v=20261225_spotify">
             <link rel="manifest" href="manifest.json">
 
 
@@ -152,35 +152,27 @@
 </head>
 <body>
 
-<!-- Mobile Bottom Navigation -->
+<!-- Mobile Bottom Navigation (Spotify-style 5 tabs: Home, Search, Your Library, Premium, Create) -->
     <nav class="mobile-bottom-nav" id="mobileBottomNav" aria-label="Mobile navigation">
             <button class="mob-tab-btn active" data-tab="home" id="mobTabHome" type="button">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
                 <span>Home</span>
             </button>
-            <button class="mob-tab-btn" data-tab="aidj" id="mobTabAIDJ" type="button">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="23"/></svg>
-                <span>AI DJ</span>
-            </button>
             <button class="mob-tab-btn" data-tab="search" id="mobTabSearch" type="button">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
                 <span>Search</span>
             </button>
-            <button class="mob-tab-btn" data-tab="video" id="mobTabVideos" type="button">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2"/></svg>
-                <span>Videos</span>
-            </button>
-            <button class="mob-tab-btn" data-tab="movies" id="mobTabMovies" type="button">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-1.99.9-1.99 2L2 18c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4zM8 17H6v-2h2v2zm0-4H6v-2h2v2zm0-4H6V7h2v2zm10 8h-8v-2h8v2zm0-4h-8v-2h8v2zm0-4h-8V7h8v2z"/></svg>
-                <span>Movies</span>
-            </button>
             <button class="mob-tab-btn" data-tab="library" id="mobTabLibrary" type="button">
                 <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
-                <span>Library</span>
+                <span>Your Library</span>
             </button>
             <button class="mob-tab-btn" data-tab="premium" id="mobTabPremium" type="button">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5z"/></svg>
                 <span>Premium</span>
+            </button>
+            <button class="mob-tab-btn" id="mobTabCreate" type="button">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                <span>Create</span>
             </button>
     </nav>
 
@@ -437,6 +429,14 @@
                     
                     <!-- TAB 1: HOME VIEW -->
                     <div class="tab-panel active" id="tabHome">
+                        <!-- Spotify-Style Top Filter Chips -->
+                        <div class="home-filter-chips" id="homeFilterChips" role="tablist" aria-label="Home categories">
+                            <button class="home-pill-chip active" data-home-filter="all" type="button">All</button>
+                            <button class="home-pill-chip" data-home-filter="music" type="button">Music</button>
+                            <button class="home-pill-chip" data-home-filter="podcasts" type="button">Podcasts</button>
+                            <button class="home-pill-chip" data-home-filter="audiobooks" type="button">Audiobooks</button>
+                        </div>
+
                         <!-- Hero Banner -->
                         <div class="hero-jumbotron">
                             <div class="jumbo-content">
@@ -989,6 +989,57 @@
 </div>
                         </div>
 
+                        <!-- SPOTIFY-STYLE HOME SECTIONS: ALL ARTISTS + TRENDING MIXES -->
+                        <div class="music-shelf" id="allArtistsSection">
+                            <div class="shelf-head">
+                                <h2>🎤 All Artists</h2>
+                                <button class="shelf-more-btn" type="button" onclick="if(typeof switchTab==='function'){switchTab('library');document.getElementById('btnLibArtists')?.click();}">Show all</button>
+                            </div>
+                            <div class="all-artists-grid" id="allArtistsGrid"></div>
+                        </div>
+
+                        <div class="music-shelf" id="moreLikeSection">
+                            <div class="shelf-head">
+                                <h2>✨ More of what you like</h2>
+                            </div>
+                            <div class="shelf-cards-grid" id="moreLikeGrid"></div>
+                        </div>
+
+                        <div class="music-shelf" id="homeRecentsSection">
+                            <div class="shelf-head">
+                                <h2>🕒 Recents</h2>
+                            </div>
+                            <div class="shelf-cards-grid" id="homeRecentsGrid"></div>
+                        </div>
+
+                        <div class="music-shelf" id="recommendedTodaySection">
+                            <div class="shelf-head">
+                                <h2>🎧 Recommended for today</h2>
+                            </div>
+                            <div class="shelf-cards-grid" id="recommendedTodayGrid"></div>
+                        </div>
+
+                        <div class="music-shelf" id="jiosaavnTrendingSection">
+                            <div class="shelf-head">
+                                <h2>🔥 Trending Mix (JioSaavn)</h2>
+                            </div>
+                            <div class="shelf-cards-grid" id="trendingMixGrid"></div>
+                        </div>
+
+                        <div class="music-shelf" id="hotHitsHindiSection">
+                            <div class="shelf-head">
+                                <h2>❤️ Hot Hits Hindi</h2>
+                            </div>
+                            <div class="shelf-cards-grid" id="hotHitsHindiGrid"></div>
+                        </div>
+
+                        <div class="music-shelf" id="trendingPunjabiSection">
+                            <div class="shelf-head">
+                                <h2>🕺 Trending Punjabi</h2>
+                            </div>
+                            <div class="shelf-cards-grid" id="trendingPunjabiGrid"></div>
+                        </div>
+
                         <!-- Dynamic Shelves Container for Home Browse More -->
                         <div class="home-dynamic-shelves-container" id="homeDynamicShelves">
                             <!-- New shelves dynamically inserted here -->
@@ -1064,13 +1115,41 @@
 
                             <!-- Browse Category Tiles (Spotify Style) -->
                             <div class="browse-categories" id="browseCategories">
-                                <h3>Browse All Categories</h3>
+                                <h3>Start browsing</h3>
                                 <div class="cat-tiles-grid" id="categoryTilesGrid">
+                                    <div class="cat-tile" style="--c-bg: #1db954;" data-query="Top Trending Music Hits">
+                                        <span>Music</span>
+                                        <div class="cat-icon">🎵</div>
+                                    </div>
+                                    <div class="cat-tile" style="--c-bg: #006450;" data-query="Hindi Podcasts & Talk Shows">
+                                        <span>Podcasts</span>
+                                        <div class="cat-icon">🎙️</div>
+                                    </div>
+                                    <div class="cat-tile" style="--c-bg: #1e3264;" data-query="Hindi Audiobooks & Stories">
+                                        <span>Audiobooks</span>
+                                        <div class="cat-icon">📖</div>
+                                    </div>
+                                    <div class="cat-tile" style="--c-bg: #8d67ab;" data-query="Live Concert Performance India">
+                                        <span>Live Events</span>
+                                        <div class="cat-icon">🎤</div>
+                                    </div>
+                                    <div class="cat-tile" style="--c-bg: #e13300;" data-query="Home of I-Pop Hindi Pop">
+                                        <span>Home of I-Pop</span>
+                                        <div class="cat-icon">🇮🇳</div>
+                                    </div>
+                                    <div class="cat-tile" style="--c-bg: #e8115b;" data-query="Made For You Bollywood Mix">
+                                        <span>Made For You</span>
+                                        <div class="cat-icon">✨</div>
+                                    </div>
+                                    <div class="cat-tile" style="--c-bg: #503750;" data-query="Discover New Indie Hindi Music">
+                                        <span>Discover something new</span>
+                                        <div class="cat-icon">🧭</div>
+                                    </div>
                                     <div class="cat-tile cat-tile-movies" style="--c-bg: #E50914;" data-category="movies">
                                         <span>Cinema HD (1080p)</span>
                                         <div class="cat-icon">🍿</div>
                                     </div>
-                                    <div class="cat-tile" style="--c-bg: #E13300;" data-query="Top Bollywood Hits">
+                                    <div class="cat-tile" style="--c-bg: #BA5D07;" data-query="Top Bollywood Hits">
                                         <span>Bollywood</span>
                                         <div class="cat-icon">🎬</div>
                                     </div>
@@ -1078,29 +1157,21 @@
                                         <span>Punjabi</span>
                                         <div class="cat-icon">🔥</div>
                                     </div>
-                                    <div class="cat-tile" style="--c-bg: #8D67AB;" data-query="Lo-Fi Chill Hop">
+                                    <div class="cat-tile" style="--c-bg: #477D95;" data-query="Lo-Fi Chill Hop">
                                         <span>Lo-Fi</span>
                                         <div class="cat-icon">☕</div>
                                     </div>
-                                    <div class="cat-tile" style="--c-bg: #E8115B;" data-query="Romantic Love Songs">
+                                    <div class="cat-tile" style="--c-bg: #AF2896;" data-query="Romantic Love Songs">
                                         <span>Romance</span>
                                         <div class="cat-icon">❤️</div>
                                     </div>
-                                    <div class="cat-tile" style="--c-bg: #503750;" data-query="Gym Workout Phonk">
-                                        <span>Workout</span>
-                                        <div class="cat-icon">⚡</div>
-                                    </div>
-                                    <div class="cat-tile" style="--c-bg: #0D73EC;" data-query="English Pop Billboard 2024">
+                                    <div class="cat-tile" style="--c-bg: #0D73EC;" data-query="English Pop Billboard">
                                         <span>Pop Hits</span>
                                         <div class="cat-icon">🌟</div>
                                     </div>
                                     <div class="cat-tile" style="--c-bg: #283EA3;" data-query="EDM Dance Party Hits">
                                         <span>Dance & EDM</span>
                                         <div class="cat-icon">🎧</div>
-                                    </div>
-                                    <div class="cat-tile" style="--c-bg: #477D95;" data-query="Acoustic Unplugged Chill">
-                                        <span>Acoustic</span>
-                                        <div class="cat-icon">🎸</div>
                                     </div>
                                 </div>
                             </div>
@@ -2580,6 +2651,7 @@
                     <div class="song-title-text" id="playerSongTitle">Select a song</div>
                     <div class="song-artist-text" id="playerSongArtist">SoundWave Player</div>
                 </div>
+                <span class="player-device-pill" id="playerDevicePill" title="Playing on This Device">📱 This Device</span>
                 <button class="btn-heart-like" id="btnHeartLike" title="Save to Your Library">
                     <svg id="svgHeartIcon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2">
                         <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
@@ -3579,7 +3651,43 @@
         </div>
     </div>
 
-    <script src="app.js?v=20261224_v69"></script>
+    <!-- ARTIST PAGE MODAL (ALL ARTISTS -> TOP SONGS) -->
+    <div class="sp-modal-overlay hidden" id="artistPageModal" role="dialog" aria-modal="true" aria-label="Artist Page">
+        <div class="modal-backdrop-blur" id="artistPageBackdrop"></div>
+        <div class="artist-page-dialog">
+            <button class="modal-close-btn" id="btnArtistPageClose" type="button" aria-label="Close artist page" style="position:absolute;top:12px;right:12px;z-index:4;">✕</button>
+            <div class="artist-page-hero">
+                <img id="artistPagePhoto" src="https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=300" alt="Artist">
+                <div class="artist-page-meta">
+                    <span style="font-size:11px;font-weight:800;letter-spacing:.12em;color:#1db954;text-transform:uppercase;">✓ SoundWave Verified Artist</span>
+                    <h2 id="artistPageName">Artist</h2>
+                    <p id="artistPageTagline"></p>
+                    <div class="artist-page-actions">
+                        <button class="btn-artist-play" id="btnArtistPlayAll" type="button">▶ Play Top Songs</button>
+                        <button class="btn-artist-shuffle" id="btnArtistShuffle" type="button">🔀 Shuffle</button>
+                    </div>
+                </div>
+            </div>
+            <div class="artist-songs-list" id="artistPageSongsList"></div>
+        </div>
+    </div>
+
+    <!-- CREATE MENU MODAL (MOBILE BOTTOM NAV CREATE) -->
+    <div class="sp-modal-overlay hidden" id="createSheetModal" role="dialog" aria-modal="true" aria-label="Create">
+        <div class="modal-backdrop-blur" id="createSheetBackdrop"></div>
+        <div class="create-sheet-dialog">
+            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">
+                <h3 style="font-size:18px;font-weight:800;color:#fff;">Create on SoundWave</h3>
+                <button class="modal-close-btn" id="btnCreateSheetClose" type="button" aria-label="Close">✕</button>
+            </div>
+            <button class="create-sheet-item" id="btnCreateSheetPlaylist" type="button">🎵 Create New Playlist</button>
+            <a class="create-sheet-item" href="poster.html">🖼️ Poster Maker</a>
+            <a class="create-sheet-item" href="status.html">📱 WhatsApp Status Maker</a>
+            <a class="create-sheet-item" href="enhance.html">✨ AI Photo Enhance</a>
+        </div>
+    </div>
+
+    <script src="app.js?v=20261225_v70"></script>
     <script src="inapp-browser.js?v=1"></script>
     <script src="infinite-feed.js?v=5"></script>
 
