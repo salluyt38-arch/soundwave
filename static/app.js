@@ -694,13 +694,18 @@ document.addEventListener('DOMContentLoaded', () => {
             });
         });
 
-        // Jumbo Quick Play button
+        // Jumbo Quick Play button (50-song background mix)
         if (jumboQuickPlay) {
             jumboQuickPlay.addEventListener('click', () => {
-                if (activeQueue.length > 0) {
+                if (window.__swTrendingPool50 && window.__swTrendingPool50.length > 0) {
+                    activeQueue = [...window.__swTrendingPool50];
+                    renderQueueDrawer();
+                    playTrackByIndex(0);
+                    showToast(`🎶 Playing 50-song background mix`);
+                } else if (activeQueue.length > 0) {
                     playTrackByIndex(0);
                 } else {
-                    triggerSearch('Top Trending Songs India 2024', true);
+                    triggerSearch('Top Trending Hindi Songs', true);
                 }
             });
         }
@@ -6310,10 +6315,29 @@ document.addEventListener('DOMContentLoaded', () => {
         { name: 'Shubh', tagline: 'Global Punjabi wave', thumb: 'https://images.unsplash.com/photo-1493225457124-a3eb161ffa5f?w=300' }
     ];
 
+    window.__swTrendingPool50 = window.__swTrendingPool50 || [];
+
+    function buildQueue50(primaryTracks) {
+        const out = [];
+        const seen = new Set();
+        const addList = (arr) => {
+            if (!Array.isArray(arr)) return;
+            for (const item of arr) {
+                if (!item || !item.id || seen.has(item.id)) continue;
+                seen.add(item.id);
+                out.push(item);
+                if (out.length >= 50) break;
+            }
+        };
+        addList(primaryTracks);
+        if (out.length < 50) addList(window.__swTrendingPool50);
+        return out;
+    }
+
     function renderCardGrid(gridEl, tracks) {
         if (!gridEl || !Array.isArray(tracks) || !tracks.length) return;
         gridEl.innerHTML = '';
-        tracks.slice(0, 10).forEach((t, idx) => {
+        tracks.slice(0, 12).forEach((t, idx) => {
             const card = document.createElement('div');
             card.className = 'music-card';
             const thumb = t.thumbnail || 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400';
@@ -6328,7 +6352,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <div class="card-song-artist" title="${escapeHtml(t.channel || 'SoundWave')}">${escapeHtml(t.channel || 'SoundWave')}</div>
             `;
             card.addEventListener('click', () => {
-                activeQueue = [...tracks];
+                activeQueue = buildQueue50(tracks);
                 renderQueueDrawer();
                 playTrackByIndex(idx);
             });
@@ -6363,7 +6387,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         let songs = [];
         try {
-            const r = await fetch(`${API_BASE || ''}/api/search?q=${encodeURIComponent(artist.name + ' top songs')}&limit=12`);
+            const r = await fetch(`${API_BASE || ''}/api/search?q=${encodeURIComponent(artist.name)}&limit=50`);
             if (r.ok) {
                 const d = await r.json();
                 songs = d.results || [];
@@ -6371,7 +6395,7 @@ document.addEventListener('DOMContentLoaded', () => {
         } catch (e) {}
         if (!songs.length) {
             try {
-                const r2 = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(artist.name)}&media=music&entity=song&limit=12&country=IN`);
+                const r2 = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(artist.name)}&media=music&entity=song&limit=25&country=IN`);
                 const d2 = await r2.json();
                 songs = (d2.results || []).filter(x => x.previewUrl).map(x => ({
                     id: 'itunes_' + x.trackId,
@@ -6403,7 +6427,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 <span class="artist-song-dur">${escapeHtml(s.duration || '')}</span>
             `;
             row.addEventListener('click', () => {
-                activeQueue = [...currentArtistSongs];
+                activeQueue = buildQueue50(currentArtistSongs);
                 renderQueueDrawer();
                 playTrackByIndex(idx);
             });
@@ -6414,7 +6438,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnArtistPlayAll) {
         btnArtistPlayAll.addEventListener('click', () => {
             if (!currentArtistSongs.length) return;
-            activeQueue = [...currentArtistSongs];
+            activeQueue = buildQueue50(currentArtistSongs);
             renderQueueDrawer();
             playTrackByIndex(0);
         });
@@ -6422,7 +6446,8 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnArtistShuffle) {
         btnArtistShuffle.addEventListener('click', () => {
             if (!currentArtistSongs.length) return;
-            activeQueue = [...currentArtistSongs].sort(() => Math.random() - 0.5);
+            const shuf = [...currentArtistSongs].sort(() => Math.random() - 0.5);
+            activeQueue = buildQueue50(shuf);
             renderQueueDrawer();
             playTrackByIndex(0);
         });
@@ -6495,8 +6520,8 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     });
 
-    // Hydrate Home Spotify Sections from JioSaavn /api/trending
-    async function loadHomeTrendingMixes() {
+    // Hydrate Home Spotify Sections from JioSaavn /api/trending (50-song pool)
+    async function loadHomeTrendingMixes(retryCount = 0) {
         let mixes = null;
         try {
             const r = await fetch(`${API_BASE || ''}/api/trending`);
@@ -6505,12 +6530,24 @@ document.addEventListener('DOMContentLoaded', () => {
                 if (d && d.mixes) mixes = d.mixes;
             }
         } catch (e) {}
+        if (!mixes && retryCount < 2) {
+            setTimeout(() => loadHomeTrendingMixes(retryCount + 1), 3500);
+            return;
+        }
         if (!mixes) return;
+        const pool = Array.isArray(mixes.queue_50) && mixes.queue_50.length
+            ? mixes.queue_50
+            : [...(mixes.trending_mix || []), ...(mixes.hot_hits_hindi || []), ...(mixes.trending_punjabi || []), ...(mixes.recommended || [])].slice(0, 50);
+        window.__swTrendingPool50 = pool;
+        if (pool.length && (!audio || audio.paused) && activeQueue.length <= 12) {
+            activeQueue = [...pool];
+            renderQueueDrawer();
+        }
         renderCardGrid(document.getElementById('trendingMixGrid'), mixes.trending_mix);
         renderCardGrid(document.getElementById('hotHitsHindiGrid'), mixes.hot_hits_hindi);
         renderCardGrid(document.getElementById('trendingPunjabiGrid'), mixes.trending_punjabi);
         renderCardGrid(document.getElementById('recommendedTodayGrid'), mixes.recommended);
-        const moreTracks = [...(mixes.trending_mix || []).slice(0, 5), ...(mixes.hot_hits_hindi || []).slice(0, 5)];
+        const moreTracks = [...(mixes.trending_mix || []).slice(0, 6), ...(mixes.hot_hits_hindi || []).slice(0, 6)];
         renderCardGrid(document.getElementById('moreLikeGrid'), moreTracks);
         const recents = (typeof recentTracks !== 'undefined' && recentTracks.length) ? recentTracks : mixes.trending_punjabi;
         renderCardGrid(document.getElementById('homeRecentsGrid'), recents);

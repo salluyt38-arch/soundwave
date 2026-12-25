@@ -972,56 +972,89 @@ _TRENDING_CACHE = {"ts": 0, "data": None}
 _TRENDING_LOCK = threading.Lock()
 
 
-def fetch_saavn_tracks(query, limit=10):
-    """Fetch playable track metadata from JioSaavn search API."""
+def fetch_saavn_tracks(query, limit=20, page=1):
+    """Fetch playable track metadata from JioSaavn search API (supports up to 50 tracks)."""
     songs = []
+    seen = set()
     try:
         encoded = urllib.parse.quote(query)
-        saavn_url = (
-            f"https://www.jiosaavn.com/api.php?__call=search.getResults"
-            f"&_format=json&_marker=0&api_version=4&ctx=web6dot0&q={encoded}&p=1&n={limit}"
-        )
-        req = urllib.request.Request(saavn_url, headers={"User-Agent": UA})
-        with urllib.request.urlopen(req, timeout=6) as r:
-            data = json.loads(r.read().decode("utf-8", errors="ignore"))
-        for item in data.get("results", []):
-            title = clean_youtube_title(item.get("title", "Hit Song"))
-            more = item.get("more_info") or {}
-            singers = more.get("singers") or item.get("subtitle") or "SoundWave Artist"
-            try:
-                dur_sec = int(more.get("duration") or 210)
-            except Exception:
-                dur_sec = 210
-            m, s = divmod(dur_sec, 60)
-            thumb = (item.get("image") or "").replace("150x150", "500x500")
-            if not thumb:
-                thumb = "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400"
-            songs.append({
-                "id": f"saavn_{item.get('id')}",
-                "title": title,
-                "raw_title": title,
-                "channel": singers,
-                "duration": f"{m}:{s:02d}",
-                "duration_sec": dur_sec,
-                "thumbnail": thumb,
-                "views_str": "Trending Now"
-            })
+        cur_page = max(1, int(page))
+        target = max(1, min(int(limit), 50))
+        while len(songs) < target:
+            batch_n = min(25, target - len(songs))
+            saavn_url = (
+                f"https://www.jiosaavn.com/api.php?__call=search.getResults"
+                f"&_format=json&_marker=0&api_version=4&ctx=web6dot0&q={encoded}&p={cur_page}&n={batch_n}"
+            )
+            req = urllib.request.Request(saavn_url, headers={"User-Agent": UA})
+            with urllib.request.urlopen(req, timeout=6) as r:
+                data = json.loads(r.read().decode("utf-8", errors="ignore"))
+            results = data.get("results") or []
+            if not results:
+                break
+            for item in results:
+                sid = item.get("id")
+                if not sid or sid in seen:
+                    continue
+                seen.add(sid)
+                title = clean_youtube_title(item.get("title", "Hit Song"))
+                more = item.get("more_info") or {}
+                singers = more.get("singers") or item.get("subtitle") or "SoundWave Artist"
+                try:
+                    dur_sec = int(more.get("duration") or 210)
+                except Exception:
+                    dur_sec = 210
+                m, s = divmod(dur_sec, 60)
+                thumb = (item.get("image") or "").replace("150x150", "500x500")
+                if not thumb:
+                    thumb = "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400"
+                songs.append({
+                    "id": f"saavn_{sid}",
+                    "title": title,
+                    "raw_title": title,
+                    "channel": singers,
+                    "duration": f"{m}:{s:02d}",
+                    "duration_sec": dur_sec,
+                    "thumbnail": thumb,
+                    "views_str": "JioSaavn HD"
+                })
+            if len(results) < batch_n:
+                break
+            cur_page += 1
     except Exception as e:
         print("fetch_saavn_tracks error:", e)
-    return songs
+    return songs[:limit]
 
 
 def get_trending_mixes():
-    """Return cached JioSaavn trending mixes for SoundWave Home."""
+    """Return cached JioSaavn trending mixes + 50-song background queue pool."""
     now = time.time()
     with _TRENDING_LOCK:
         if _TRENDING_CACHE["data"] and (now - _TRENDING_CACHE["ts"] < 1800):
             return _TRENDING_CACHE["data"]
+    trending_mix = fetch_saavn_tracks("top trending bollywood hits", 20)
+    hot_hits_hindi = fetch_saavn_tracks("hot hits hindi romantic", 20)
+    trending_punjabi = fetch_saavn_tracks("trending punjabi karan aujla diljit shubh", 20)
+    recommended = fetch_saavn_tracks("anuv jain shreya ghoshal vishal mishra arijit", 20)
+
+    pool_50 = []
+    seen = set()
+    for group in (trending_mix, hot_hits_hindi, trending_punjabi, recommended):
+        for s in group:
+            if s["id"] not in seen:
+                seen.add(s["id"])
+                pool_50.append(s)
+            if len(pool_50) >= 50:
+                break
+        if len(pool_50) >= 50:
+            break
+
     mixes = {
-        "trending_mix": fetch_saavn_tracks("top trending bollywood hits", 10),
-        "hot_hits_hindi": fetch_saavn_tracks("hot hits hindi romantic", 10),
-        "trending_punjabi": fetch_saavn_tracks("trending punjabi karan aujla diljit shubh", 10),
-        "recommended": fetch_saavn_tracks("anuv jain shreya ghoshal vishal mishra", 10),
+        "trending_mix": trending_mix[:12],
+        "hot_hits_hindi": hot_hits_hindi[:12],
+        "trending_punjabi": trending_punjabi[:12],
+        "recommended": recommended[:12],
+        "queue_50": pool_50[:50],
     }
     if any(mixes.values()):
         with _TRENDING_LOCK:
@@ -2315,6 +2348,21 @@ class MusicHandler(SimpleHTTPRequestHandler):
                 cache_key = f"{q.lower()}_{limit}_{page}"
                 if cache_key in search_cache:
                     self.send_json(search_cache[cache_key])
+                    return
+
+                # Primary fast path: JioSaavn API (real full songs, zero channel-ID errors)
+                saavn_results = fetch_saavn_tracks(q, limit=limit, page=page)
+                if len(saavn_results) >= 5:
+                    resp_obj = {
+                        "results": saavn_results,
+                        "page": page,
+                        "limit": limit,
+                        "total": len(saavn_results),
+                        "hasMore": len(saavn_results) >= min(limit, 20),
+                        "source": "jiosaavn"
+                    }
+                    search_cache[cache_key] = resp_obj
+                    self.send_json(resp_obj)
                     return
 
                 try:
